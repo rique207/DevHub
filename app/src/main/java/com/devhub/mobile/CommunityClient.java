@@ -22,6 +22,7 @@ import java.util.*;
 /** The WebView never receives provider tokens, access tokens, refresh tokens or private API keys. */
 final class CommunityClient {
  private static final String ALIAS="devhub-community-v1", BUCKET="community-media";
+ private static final Object SESSION_LOCK=new Object();
  private static final String URL=BuildConfig.SUPABASE_URL, KEY=BuildConfig.SUPABASE_PUBLISHABLE_KEY;
  private final MainActivity a;private final SharedPreferences store;private final ExecutorService io=Executors.newSingleThreadExecutor();
  private volatile boolean closed=false, signingIn=false;
@@ -82,15 +83,40 @@ final class CommunityClient {
   JSONObject u=session.getJSONObject("user");String nextEmail=u.getString("email"),nextUid=u.getString("id");
   if(!local.equalsIgnoreCase(nextEmail)||!local.equalsIgnoreCase(a.cloud.verifiedAccount())||!uuid(nextUid))throw new IOException("Account mismatch");
   access=session.getString("access_token");refresh=session.getString("refresh_token");uid=nextUid;email=nextEmail;expires=System.currentTimeMillis()+Math.max(0,session.optLong("expires_in",3600)-60)*1000;
-  try{store.edit().putString("session",encrypt(new JSONObject().put("refresh",refresh).put("email",email).toString())).apply();}catch(Exception ignored){}
+  try{store.edit().putString("session",encrypt(new JSONObject().put("refresh",refresh).put("access",access).put("expires",expires).put("uid",uid).put("email",email).toString())).apply();}catch(Exception ignored){}
  }
  private void ensureSession()throws Exception{
-  String local=a.cloud.verifiedAccount();if(local.isEmpty())throw new IOException("Google sign-in required");
-  if(local.equalsIgnoreCase(email)&&!access.isEmpty()&&expires>System.currentTimeMillis())return;
-  if(!local.equalsIgnoreCase(email)){clearMemory();String encrypted=store.getString("session","");if(!encrypted.isEmpty()){try{JSONObject saved=new JSONObject(decrypt(encrypted));if(local.equalsIgnoreCase(saved.getString("email")))refresh=saved.getString("refresh");}catch(Exception ignored){}}}
-  if(refresh.isEmpty())throw new IOException("Connect your Google account to the community");
-  JSONObject body=new JSONObject().put("refresh_token",refresh);
-  acceptSession(new JSONObject(http("POST","/auth/v1/token?grant_type=refresh_token",body.toString(),null,null)),local);
+  synchronized(SESSION_LOCK){
+   String local=a.cloud.verifiedAccount();if(local.isEmpty())throw new IOException("Google sign-in required");
+   if(local.equalsIgnoreCase(email)&&!access.isEmpty()&&expires>System.currentTimeMillis())return;
+   clearMemory();
+   String encrypted=store.getString("session","");if(encrypted.isEmpty())throw new IOException("Connect your Google account to the community");
+   JSONObject saved=new JSONObject(decrypt(encrypted));if(!local.equalsIgnoreCase(saved.optString("email")))throw new IOException("Account mismatch");
+   if(saved.optLong("expires",0)>System.currentTimeMillis()&&uuid(saved.optString("uid"))&&!saved.optString("access").isEmpty()){
+    access=saved.getString("access");refresh=saved.getString("refresh");uid=saved.getString("uid");email=local;expires=saved.getLong("expires");return;
+   }
+   String token=saved.getString("refresh");if(token.isEmpty())throw new IOException("Community session unavailable");
+   JSONObject session=new JSONObject(http("POST","/auth/v1/token?grant_type=refresh_token",new JSONObject().put("refresh_token",token).toString(),null,null));
+   if(!encrypted.equals(store.getString("session",""))||!local.equalsIgnoreCase(a.cloud.verifiedAccount()))throw new IOException("Session changed");
+   acceptSession(session,local);
+  }
+ }
+ static JSONObject backgroundActivity(android.content.Context ctx,String since)throws Exception{
+  synchronized(SESSION_LOCK){
+   SharedPreferences drive=ctx.getSharedPreferences("drive_backup",0),store=ctx.getSharedPreferences("community_session",0),alerts=ctx.getSharedPreferences("alerts",0);
+   String local=drive.getBoolean("verified",false)?drive.getString("account",""):"",encrypted=store.getString("session","");
+   if(local.isEmpty()||encrypted.isEmpty()||!alerts.getBoolean("enabled",false)||URL.isEmpty()||KEY.isEmpty())return null;
+   JSONObject saved=new JSONObject(decrypt(encrypted));if(!local.equalsIgnoreCase(saved.optString("email")))return null;
+   String token=saved.optString("access");
+   if(token.isEmpty()||saved.optLong("expires",0)<=System.currentTimeMillis()){
+    JSONObject session=new JSONObject(http("POST","/auth/v1/token?grant_type=refresh_token",new JSONObject().put("refresh_token",saved.getString("refresh")).toString(),null,null));
+    JSONObject user=session.getJSONObject("user");
+    if(!local.equalsIgnoreCase(user.optString("email"))||!uuid(user.optString("id"))||!encrypted.equals(store.getString("session",""))||!drive.getBoolean("verified",false)||!local.equalsIgnoreCase(drive.getString("account",""))||!alerts.getBoolean("enabled",false))return null;
+    token=session.getString("access_token");long until=System.currentTimeMillis()+Math.max(0,session.optLong("expires_in",3600)-60)*1000;
+    store.edit().putString("session",encrypt(new JSONObject().put("refresh",session.getString("refresh_token")).put("access",token).put("expires",until).put("uid",user.getString("id")).put("email",local).toString())).apply();
+   }
+   return new JSONObject(http("POST","/rest/v1/rpc/community_activity",new JSONObject().put("since",since).toString(),token,null));
+  }
  }
  private void clearMemory(){access="";refresh="";uid="";email="";expires=0;}
  void signOut(){store.edit().clear().apply();io.execute(()->{try{if(!access.isEmpty())http("POST","/auth/v1/logout?scope=local","{}",access,null);}catch(Exception ignored){}clearMemory();});}
