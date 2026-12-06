@@ -1,6 +1,6 @@
 'use strict';
 (function(){
- const splash=$('#startup');requestAnimationFrame(()=>{setTimeout(()=>{if(splash){splash.classList.add('startup-out');setTimeout(()=>splash.remove(),250)}},400)});
+ const splash=$('#startup');requestAnimationFrame(()=>{setTimeout(()=>{if(splash){splash.classList.add('startup-out');setTimeout(()=>splash.remove(),250)}},700)});
  const indicator=$('#pullIndicator');indicator.innerHTML=uiIcon('refresh');indicator.setAttribute('aria-label',t('Refresh'));let start=null,dist=0,refreshing=false;const pages=['home','community','jobs','plan','profile'];
  function resetPull(){start=null;dist=0;indicator.classList.remove('visible','spinning');indicator.style.transform='';indicator.style.setProperty('--pull-rotation','0deg')}
  function blocked(el){return !!el.closest('input,textarea,select,button,a,.stories,.source-grid,.cm-media-frame,.post-media,.reader-media,.cm-chat,.profile-color-options,.calendar,.cal-grid,.skill-options')}
