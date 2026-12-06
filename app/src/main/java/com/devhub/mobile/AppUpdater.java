@@ -62,7 +62,7 @@ final class AppUpdater {
     JSONObject r=latest();emit("update",r.toString());
     if(!r.getBoolean("available")){state("idle",0,"No update available");busy.set(false);return;}
     File dir=new File(a.getCacheDir(),"updates");if(!dir.exists()&&!dir.mkdirs())throw new IOException("Cannot create update directory");
-    File apk=new File(dir,"DevHub.apk");tmp=new File(dir,"DevHub.part");
+    File apk=new File(dir,"DevHub.apk");tmp=new File(dir,"DevHub-staged.apk");
     if(tmp.exists())tmp.delete();
     download(r,tmp);
     state("verifying",100,"Verifying update…");
