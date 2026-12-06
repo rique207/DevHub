@@ -455,3 +455,57 @@ body.subpage .screen-heading{min-height:54px;margin-bottom:8px;padding:5px 0;bac
 .dh-update-error{padding:10px;border:1px solid var(--line);background:var(--bg);border-radius:10px;color:var(--danger);overflow-wrap:anywhere}
 .dh-update-help,.dh-update-foot{font-size:11px;color:var(--muted)}
 @media(prefers-reduced-motion:reduce){#requiredUpdate[open]{animation:none}.dh-update-track i{transition:none}.dh-update-progress[data-indeterminate=true] .dh-update-track i{animation:none}}
+
+/* Editorial safety screens and moderation cases; colors inherit the selected theme. */
+.mod-page{display:grid;gap:14px;min-width:0;padding:12px 0 24px}
+.mod-intro{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.mod-intro>div:nth-child(2){flex:1;min-width:0}
+.mod-intro h2{margin-bottom:4px}
+.mod-symbol{display:grid;place-items:center;flex-shrink:0;width:44px;height:44px;border-radius:12px;background:var(--soft);color:var(--accent)}
+.mod-symbol .ui-icon{width:24px;height:24px}
+.mod-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.mod-tabs button{min-width:0;background:transparent;border:0;padding:8px 3px;font-size:12px;color:var(--muted)}
+.mod-tabs button.active{background:var(--elev);color:var(--accent);font-weight:750}
+.mod-case{display:grid;gap:11px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;min-width:0;overflow:hidden}
+.mod-case h1{font-size:23px}
+.mod-status{font-size:11px;font-weight:700;color:var(--muted);background:var(--elev);border-radius:7px;padding:4px 8px;white-space:nowrap}
+.mod-status.pending{background:var(--soft);color:var(--accent)}
+.mod-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.mod-pair .mod-identity{background:var(--bg);border:1px solid var(--line);padding:9px;border-radius:10px}
+.mod-identity{display:grid;gap:8px;min-width:0}
+.mod-role{font-weight:700;color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.3px}
+.mod-person{display:flex;align-items:center;gap:9px;min-width:0}
+.mod-person .avatar{width:38px;height:38px;flex-shrink:0;object-fit:cover}
+.mod-person-text{min-width:0;display:grid;gap:2px;overflow:hidden}
+.mod-person-text b,.mod-person-text small{overflow-wrap:anywhere;line-height:1.35}
+.mod-pair .mod-person{align-items:flex-start;flex-direction:column;gap:5px}
+.mod-pair .mod-person-text b{font-size:13px}
+.mod-pair .mod-person .avatar{width:35px;height:35px}
+.mod-identity-full .mod-person .avatar{width:48px;height:48px}
+.mod-facts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:7px 10px;padding-top:9px;border-top:1px solid var(--line);align-items:start}
+.mod-facts span{font-size:12px;overflow-wrap:anywhere;text-align:end}
+.mod-id{font-family:ui-monospace,Consolas,monospace;font-size:11px!important;overflow-wrap:anywhere}
+.mod-preview{font-size:13px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-wrap}
+.mod-body{white-space:pre-wrap;color:var(--text);font-size:14px;line-height:1.6}
+.mod-case .primary{font-size:12px;min-height:38px}
+.mod-case .cm-media{width:100%;max-height:300px;object-fit:contain}
+.mod-choice-list{display:grid;gap:7px}
+.mod-choice{display:flex;align-items:center;gap:12px;padding:13px;background:var(--surface);border:1px solid var(--line);border-radius:12px;cursor:pointer}
+.mod-choice:has(input:checked){background:var(--soft);border-color:var(--accent)}
+.mod-choice input{width:18px;height:18px;flex:0 0 18px;accent-color:var(--accent);margin:0}
+.mod-choice span{display:grid;gap:3px;min-width:0}
+.mod-choice small{font-weight:400}
+.mod-form>label{display:grid;gap:7px}
+.mod-form>label[hidden]{display:none}
+.mod-form textarea{resize:vertical;min-height:115px}
+.mod-count{text-align:end}
+.mod-privacy{display:flex;gap:8px;align-items:center;padding:11px;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+.mod-privacy .ui-icon{width:18px;height:18px}
+.mod-submit{min-height:48px}
+.mod-success{min-height:55vh;align-content:center;justify-items:center;text-align:center;padding:24px}
+.mod-success .mod-symbol{width:62px;height:62px}
+.mod-success .primary{width:100%;margin-top:12px}
+.mod-empty{display:grid;justify-items:center;gap:10px;padding:30px 12px}
+.profile-report-row{display:flex;justify-content:flex-end;margin-top:8px}
+.profile-report-button{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted);background:transparent;border:1px solid var(--line);border-radius:9px;padding:7px 10px}
+.profile-report-button .ui-icon{width:16px;height:16px}
