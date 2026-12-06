@@ -36,20 +36,21 @@ final class DriveBackup {
  private String snapshot="", mode="auto", queued=null;
  DriveBackup(MainActivity a){activity=a;prefs=a.getSharedPreferences("drive_backup",0);}
  String account(){return prefs.getString("account","");}
+ String verifiedAccount(){return prefs.getBoolean("verified",false)?account():"";}
  void emit(String event,String data){if(!closed)activity.send(event,data);}
  void connect(String data){
   if(busy)return;
-  snapshot=data;mode="manual";busy=true;
+  snapshot="";mode="login";busy=true;
   try {
    Intent i=AccountManager.newChooseAccountIntent(null,null,new String[]{"com.google"},null,null,null,null);
    activity.startActivityForResult(i,PICK);
   }catch(Exception e){fail("Google account picker is unavailable");}
  }
  void disconnect(){if(busy){emit("cloudError","Wait until the current backup finishes");return;}
-  prefs.edit().clear().apply();emit("cloudStatus","Disconnected");
+  prefs.edit().clear().apply();queued=null;emit("cloudSignedOut","");
  }
  void sync(String data,String how){
-  if(closed||account().isEmpty())return;
+  if(closed||verifiedAccount().isEmpty())return;
   if(!how.equals("auto")&&!how.equals("manual")&&!how.equals("restore")&&!how.equals("force"))return;
   if(busy){if(how.equals("auto"))queued=data;else emit("cloudError","A backup is already in progress");return;}
   if(data.getBytes(StandardCharsets.UTF_8).length>LIMIT){fail("Backup is too large");return;}
@@ -94,6 +95,12 @@ final class DriveBackup {
     JSONArray list=files(token);
     JSONObject latest=list.length()==0?null:list.getJSONObject(0);
     String id=latest==null?"":latest.getString("id"), baseline=prefs.getString("remoteId","");
+    if(action.equals("login")){
+     JSONObject login=new JSONObject().put("email",user);
+     if(!id.isEmpty()){String remote=request("GET",API+"/"+id+"?alt=media",token,null,null);new JSONObject(remote);login.put("id",id).put("data",remote);}
+     prefs.edit().putBoolean("verified",true).apply();
+     emit("cloudLogin",login.toString());finish();return;
+    }
     String hash=digest(data);
     if(!id.isEmpty()&&(action.equals("restore")||(!id.equals(baseline)&&!action.equals("force")))){
      String remote=request("GET",API+"/"+id+"?alt=media",token,null,null);
