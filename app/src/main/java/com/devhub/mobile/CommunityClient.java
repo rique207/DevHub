@@ -25,6 +25,7 @@ final class CommunityClient {
  private static final String URL=BuildConfig.SUPABASE_URL, KEY=BuildConfig.SUPABASE_PUBLISHABLE_KEY;
  private final MainActivity a;private final ChatRealtime realtime;private final SharedPreferences store;private final ExecutorService io=Executors.newSingleThreadExecutor();
  private volatile boolean closed=false, signingIn=false;
+ private final java.util.concurrent.atomic.AtomicLong realtimeGeneration=new java.util.concurrent.atomic.AtomicLong();
  private String access="",refresh="",uid="",email="";private long expires=0;
  CommunityClient(MainActivity a){this.a=a;realtime=new ChatRealtime(a);store=a.getSharedPreferences("community_session",0);}
  boolean configured(){return !URL.isEmpty()&&!KEY.isEmpty()&&!BuildConfig.GOOGLE_WEB_CLIENT_ID.isEmpty()&&!BuildConfig.ROBLOX_CLIENT_ID.isEmpty();}
@@ -92,9 +93,9 @@ final class CommunityClient {
   JSONObject body=new JSONObject().put("refresh_token",refresh);
   acceptSession(new JSONObject(http("POST","/auth/v1/token?grant_type=refresh_token",body.toString(),null,null)),local);
  }
- private void clearMemory(){access="";refresh="";uid="";email="";expires=0;}
- void signOut(){realtime.stop();store.edit().clear().apply();io.execute(()->{try{if(!access.isEmpty())http("POST","/auth/v1/logout?scope=local","{}",access,null);}catch(Exception ignored){}clearMemory();});}
- void chatRealtime(String peer,String group){if(closed)return;if((peer==null||peer.isEmpty())&&(group==null||group.isEmpty())){realtime.stop();return;}if(!(uuid(peer)&&!uuid(group)||uuid(group)&&!uuid(peer)))return;io.execute(()->{try{ensureSession();if(!closed)realtime.start(uid,peer,group,access);}catch(Exception e){realtime.stop();}});}
+ private void clearMemory(){realtimeGeneration.incrementAndGet();realtime.stop();access="";refresh="";uid="";email="";expires=0;}
+ void signOut(){realtimeGeneration.incrementAndGet();realtime.stop();store.edit().clear().apply();io.execute(()->{try{if(!access.isEmpty())http("POST","/auth/v1/logout?scope=local","{}",access,null);}catch(Exception ignored){}clearMemory();});}
+ void chatRealtime(String peer,String group){if(closed)return;long generation=realtimeGeneration.incrementAndGet();if((peer==null||peer.isEmpty())&&(group==null||group.isEmpty())){realtime.stop();return;}if(!(uuid(peer)&&!uuid(group)||uuid(group)&&!uuid(peer)))return;io.execute(()->{try{if(generation!=realtimeGeneration.get()||closed)return;ensureSession();if(!closed&&generation==realtimeGeneration.get())realtime.start(uid,peer,group,access);}catch(Exception e){if(generation==realtimeGeneration.get())realtime.stop();}});}
  private static boolean uuid(String v){return v!=null&&v.matches("[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}");}
  private static boolean safePath(String path){return path!=null&&path.length()<4000&&!path.contains("\\")&&!path.contains("#")&&!path.contains("\n")&&!path.contains("\r")&&
  (path.matches("^/rest/v1/community_(profiles|posts|reactions|friends|messages|blocks|reports|moderation_log|comments|reviews|groups|group_members|message_reactions)(\\?[^#]*)?$")||
