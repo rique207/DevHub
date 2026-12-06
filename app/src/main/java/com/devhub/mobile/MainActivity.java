@@ -14,6 +14,7 @@ public class MainActivity extends Activity {
   @JavascriptInterface public void cloudDisconnect(){runOnUiThread(()->{community.signOut();cloud.disconnect();});}
 
   @JavascriptInterface public boolean communityReady(){return community.configured();}
+  @JavascriptInterface public String communityOrigin(){return BuildConfig.SUPABASE_URL;}
   @JavascriptInterface public void communitySignIn(){runOnUiThread(()->community.login());}
   @JavascriptInterface public void communityStatus(){community.status();}
   @JavascriptInterface public void communityRequest(String id,String method,String path,String body){community.request(id,method,path,body);}

@@ -9,7 +9,7 @@ function modernSettings(){
  group('Notifications',control('♢','Job alerts','<input class="settings-switch" type="checkbox" id="alerts" '+(prefs.alerts?'checked':'')+' aria-label="'+esc(t('Job alerts'))+'">'))+
  group('Connections',line('G','Google Drive backup',cloudMessage||'Connected','cloudSync')+line(uiIcon('roblox'),'Roblox',r?'@'+r.username:'Not connected','rbLink')+line('↗','Sign out','','cloudDisconnect'))+
  group('Data and privacy',line('⇧','Export backup','','backup')+line('⇩','Restore backup','','restore')+line('↻','Restore from Google Drive','','cloudRestore')+line('☁','Replace cloud backup','','cloudForce'))+
- group('Application',line('↻','Check for updates',updateInfo?.available?updateInfo.tag:updateStatus||cfg.version,'checkUpdate')+updateControls()+line('⌘','Open source','','external','data-url="https://github.com/'+esc(cfg.repo)+'"'))+
+ group('Application',line('⌗','Calculator','DevEx','nav','data-page="calc"')+line('↻','Check for updates',updateInfo?.available?updateInfo.tag:updateStatus||cfg.version,'checkUpdate')+updateControls()+line('⌘','Open source','','external','data-url="https://github.com/'+esc(cfg.repo)+'"'))+
  '<p class="note settings-foot">DevHub · '+esc(cfg.version)+'<br>'+esc(t('Third-party app, not affiliated with Roblox.'))+'</p></div>';
 }
 function cleanDisplayText(value){return String(value??'').replace(/(?:^|\n)\s*(?:image|screenshot|screen shot|unknown|untitled|img[_-]?\d+|[^\n ]+\.(?:png|jpe?g|webp|gif))\s*(?:\d{2,5}\s*[×x]\s*\d{2,5}\s*(?:\d+(?:\.\d+)?\s*(?:KB|MB))?)?\s*(?=\n|$)/gi,'').replace(/\b(?:image|screenshot|unknown|[^\s]+\.(?:png|jpe?g|webp|gif))\s+\d{2,5}\s*[×x]\s*\d{2,5}\s*\d+(?:\.\d+)?\s*(?:KB|MB)\b/gi,'').replace(/\uFFFC/g,'').replace(/\n{3,}/g,'\n\n').trim()}
