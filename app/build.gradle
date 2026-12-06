@@ -1,21 +1,45 @@
 plugins { id 'com.android.application' }
-android {
- namespace 'com.devhub.mobile'
- compileSdk 35
- defaultConfig {
-  applicationId 'com.devhub.mobile'
-  minSdk 23
-  targetSdk 34
-  versionCode (System.getenv('DEVHUB_VERSION_CODE') ?: '1').toInteger()
-  versionName System.getenv('DEVHUB_VERSION_NAME') ?: '1.0.0'
-  buildConfigField 'String', 'REPOSITORY', '"' + (System.getenv('GITHUB_REPOSITORY') ?: 'rique207/DevHub') + '"'
- }
- buildFeatures { buildConfig true }
- compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
- signingConfigs {
-  release { if (System.getenv('DEVHUB_KEYSTORE')) { storeFile file(System.getenv('DEVHUB_KEYSTORE')); storePassword System.getenv('DEVHUB_STORE_PASSWORD'); keyAlias System.getenv('DEVHUB_KEY_ALIAS'); keyPassword System.getenv('DEVHUB_KEY_PASSWORD') } }
- }
- buildTypes { release { minifyEnabled false; if (System.getenv('DEVHUB_KEYSTORE')) signingConfig signingConfigs.release } }
-}
 
- dependencies { implementation 'com.google.android.gms:play-services-auth:21.3.0' }
+def versionCodeValue = Integer.parseInt(System.getenv('DEVHUB_VERSION_CODE') ?: '1')
+def versionNameValue = System.getenv('DEVHUB_VERSION_NAME') ?: '1.0.0'
+def repoValue = System.getenv('GITHUB_REPOSITORY') ?: 'rique207/DevHub'
+def signingPath = System.getenv('DEVHUB_KEYSTORE')
+
+android {
+    namespace = 'com.devhub.mobile'
+    compileSdk = 35
+    defaultConfig {
+        applicationId = 'com.devhub.mobile'
+        minSdk = 23
+        targetSdk = 34
+        versionCode = versionCodeValue
+        versionName = versionNameValue
+        buildConfigField("String", "REPOSITORY", '"' + repoValue + '"')
+    }
+    buildFeatures { buildConfig = true }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    signingConfigs {
+        release {
+            if (signingPath) {
+                storeFile = file(signingPath)
+                storePassword = System.getenv('DEVHUB_STORE_PASSWORD')
+                keyAlias = System.getenv('DEVHUB_KEY_ALIAS')
+                keyPassword = System.getenv('DEVHUB_KEY_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled = false
+            if (signingPath) {
+                signingConfig = signingConfigs.release
+            }
+        }
+    }
+}
+dependencies {
+    implementation 'com.google.android.gms:play-services-auth:21.3.0'
+}
