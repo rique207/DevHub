@@ -1,0 +1,5 @@
+
+project_id = "devhub"
+[functions.link-roblox]
+verify_jwt = false
+# The function explicitly validates the Supabase bearer token with auth.getUser().
