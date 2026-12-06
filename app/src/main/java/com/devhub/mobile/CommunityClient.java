@@ -123,7 +123,7 @@ final class CommunityClient {
  private static boolean uuid(String v){return v!=null&&v.matches("[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}");}
  private static boolean safePath(String path){return path!=null&&path.length()<4000&&!path.contains("\\")&&!path.contains("#")&&!path.contains("\n")&&!path.contains("\r")&&
  (path.equals("/functions/v1/link-discord")||path.matches("^/rest/v1/community_(profiles|posts|reactions|blocks|reports|moderation_log|comments|reviews|follows|jobs)(\\?[^#]*)?$")||
- path.matches("^/rest/v1/rpc/community_(feed|moderate|is_staff|post_cards|review_summary|admin_metrics|following_feed|reposted|record_views|follow_summary|activity|discover|follow_list|admin_follow_search|admin_follow|discord_unlink|portfolio_directory)(\\?[^#]*)?$")||
+ path.matches("^/rest/v1/rpc/community_(feed|moderate|is_staff|post_cards|review_summary|admin_metrics|following_feed|reposted|record_views|follow_summary|activity|discover|follow_list|admin_follow_search|admin_follow|discord_unlink|portfolio_directory|portfolio_directory_filtered)(\\?[^#]*)?$")||
  path.matches("^/storage/v1/object/sign/community-media/[a-f0-9-]{36}/[a-f0-9-]{36}\\.(webp|jpg|png|gif)$"));}
  void request(String id,String method,String path,String body){
   if(!configured()||id==null||!id.matches("[0-9]{1,12}")||!safePath(path)||!Arrays.asList("GET","POST","PATCH","DELETE").contains(method)||body==null||body.length()>24000)return;

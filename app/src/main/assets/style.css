@@ -520,10 +520,6 @@ body.subpage .screen-heading{min-height:54px;margin-bottom:8px;padding:5px 0;bac
 @media(prefers-reduced-motion:reduce){.forum-page-spinner{animation:none}}
 
 /* Forum and portfolio filters and calendar reminder editor. */
-.pf-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 13px 10px;min-width:0}
-.pf-toolbar>div{display:grid;min-width:0;gap:3px}.pf-toolbar b{font-size:13px}.pf-toolbar small{white-space:normal;overflow-wrap:anywhere;font-size:11px}
-.pf-filter-button{display:flex;gap:7px;align-items:center;flex-shrink:0;border-radius:10px;font-size:12px;padding:7px 10px;background:var(--surface)}.pf-filter-button.active{border-color:var(--accent);color:var(--accent);background:var(--soft)}.pf-filter-button .ui-icon{width:17px;height:17px}
-.pf-filter-panel{display:grid;gap:11px;background:var(--surface);border:1px solid var(--line);border-radius:13px;padding:12px;margin:0 12px 12px}.pf-filter-panel .flat{color:var(--accent);font-size:12px}
 .pf-area-grid,.reminder-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
 .pf-area{display:flex;align-items:center;gap:8px;padding:9px;border:1px solid var(--line);border-radius:9px;background:var(--bg);font-size:12px;min-width:0;cursor:pointer}
 .pf-area:has(input:checked){border-color:var(--accent);background:var(--soft);color:var(--accent)}.pf-area input{width:16px;height:16px;margin:0;flex:0 0 16px;accent-color:var(--accent)}
@@ -532,4 +528,35 @@ body.subpage .screen-heading{min-height:54px;margin-bottom:8px;padding:5px 0;bac
 .reminder-mark{width:40px;height:40px;display:grid;place-items:center;background:var(--soft);color:var(--accent);border-radius:12px;flex-shrink:0}
 .reminder-editor label:not(.pf-area){display:grid;gap:6px}.reminder-editor .flat{color:var(--accent);font-size:12px}
 .task-reminder-button{display:flex;gap:6px;align-items:center;font-size:12px}.task-reminder-button .ui-icon{height:16px;width:16px}
-.portfolio-follow-count{padding:0 13px 5px}
+
+
+/* Same compact toolbar and dropdowns as Jobs, without a second bulky filter panel. */
+.pf-compact{display:block;width:100%;min-width:0;max-width:100%;margin:0}
+.pf-compact .jobs-toolbar{gap:8px;padding:10px 12px}
+.pf-compact .jobs-filter-toggle[aria-expanded=true]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.pf-compact .job-filters{padding:0 12px 9px;border-bottom:1px solid var(--line);min-width:0}
+.pf-compact .job-filters[hidden]{display:none!important}
+.pf-compact .job-filters .filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0 0}
+#forumFilterPanel .filters{grid-template-columns:minmax(0,1fr)}
+.pf-compact .job-filters .select-trigger,.pf-compact .job-filters select{width:100%;max-width:100%;min-width:0;min-height:36px;font-size:12px;padding:7px 10px}
+.pf-compact .job-filters .select-trigger span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pf-compact .job-filters .select-trigger .ui-icon{flex-shrink:0}
+.pf-portfolio-search{margin:0;min-width:0;flex:1}
+.cm-feed-page .pf-compact .jobs-toolbar{padding:0 0 9px}
+.cm-feed-page .pf-compact .job-filters{padding:0 0 9px}
+.cm-feed-page .pf-compact .job-filters .filters{margin-top:7px}
+.cm-feed-page .cm-feed-tabs{margin-top:8px;gap:6px;min-width:0}
+.cm-feed-page .cm-feed-tabs button{flex:1 1 0;min-width:0;white-space:normal;overflow-wrap:anywhere;padding:6px 8px}
+.cm-feed-page{grid-template-columns:minmax(0,1fr);width:100%;max-width:100%}
+.cm-feed-page .cm-feed-stream,.cm-feed-page .profile-portfolio-card,.cm-feed-page .market-portfolio-body,.cm-feed-page .market-embed{width:100%;max-width:100%;min-width:0}
+.cm-feed-page .profile-portfolio-card .post-header{min-width:0;gap:7px}
+.cm-feed-page .profile-portfolio-card .clean-author{flex:1 1 0;min-width:0}
+.cm-feed-page .profile-portfolio-card .clean-author b{overflow-wrap:anywhere}
+.cm-feed-page .profile-portfolio-card .clean-author small{overflow-wrap:anywhere;white-space:normal}
+.cm-feed-page .profile-portfolio-card .clean-follow{flex-shrink:0;max-width:34%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;padding-inline:8px}
+.cm-feed-page .profile-portfolio-card .cm-menu{flex:0 0 30px}
+.pf-picker-options{gap:5px}
+.pf-picker-options .picker-option{min-height:44px;padding:10px 13px;border-radius:10px}
+.pf-picker-footer{position:sticky;bottom:0;padding:12px 0 max(12px,env(safe-area-inset-bottom));background:var(--bg)}
+.pf-picker-footer .primary{width:100%;min-height:44px}
+@media(max-width:360px){.pf-compact .jobs-toolbar{gap:5px;padding-inline:9px}.cm-feed-page .profile-portfolio-card .post-header{gap:5px}.cm-feed-page .profile-portfolio-card .portfolio-rank{min-width:15px}.cm-feed-page .profile-portfolio-card .market-avatar .avatar{width:32px;height:32px}.cm-feed-page .profile-portfolio-card .cm-menu{flex-basis:26px;width:26px}}
