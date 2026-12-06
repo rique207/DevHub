@@ -96,18 +96,18 @@ final class CommunityClient {
  void signOut(){store.edit().clear().apply();io.execute(()->{try{if(!access.isEmpty())http("POST","/auth/v1/logout?scope=local","{}",access,null);}catch(Exception ignored){}clearMemory();});}
  private static boolean uuid(String v){return v!=null&&v.matches("[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}");}
  private static boolean safePath(String path){return path!=null&&path.length()<4000&&!path.contains("\\")&&!path.contains("#")&&!path.contains("\n")&&!path.contains("\r")&&
- (path.matches("^/rest/v1/community_(profiles|posts|reactions|friends|messages|blocks|reports|moderation_log|comments|reviews)(\\?[^#]*)?$")||
- path.matches("^/rest/v1/rpc/community_(feed|accept_friend|moderate|is_staff|post_cards|review_summary|admin_metrics)(\\?[^#]*)?$")||
- path.matches("^/storage/v1/object/sign/community-media/[a-f0-9-]{36}/[a-f0-9-]{36}\\.(webp|jpg|png|gif)$"));}
+ (path.matches("^/rest/v1/community_(profiles|posts|reactions|friends|messages|blocks|reports|moderation_log|comments|reviews|groups|group_members|message_reactions)(\\?[^#]*)?$")||
+ path.matches("^/rest/v1/rpc/community_(feed|accept_friend|moderate|is_staff|post_cards|review_summary|admin_metrics|group_create|group_manage|presence|chat_presence)(\\?[^#]*)?$")||
+ path.matches("^/storage/v1/object/sign/community-media/[a-f0-9-]{36}/[a-f0-9-]{36}\\.(webp|jpg|png|gif|bin|m4a)$"));}
  void request(String id,String method,String path,String body){
   if(!configured()||id==null||!id.matches("[0-9]{1,12}")||!safePath(path)||!Arrays.asList("GET","POST","PATCH","DELETE").contains(method)||body==null||body.length()>24000)return;
   io.execute(()->{try{ensureSession();String result=http(method,path,body.isEmpty()?null:body,access,null);reply(id,true,result);}catch(Exception e){reply(id,false,safeError(e));}});
  }
  void upload(String id,String content,String mime){
-  if(!configured()||id==null||!id.matches("[0-9]{1,12}")||content==null||content.length()>750000||!Arrays.asList("image/webp","image/jpeg","image/png","image/gif").contains(mime))return;
+  if(!configured()||id==null||!id.matches("[0-9]{1,12}")||content==null||content.length()>2800000||!Arrays.asList("image/webp","image/jpeg","image/png","image/gif","application/octet-stream","audio/mp4").contains(mime))return;
   io.execute(()->{try{
-   ensureSession();byte[] raw=Base64.decode(content,Base64.DEFAULT);if(raw.length>524288||raw.length<10)throw new IOException("Image exceeds limit");
-   String ext=mime.equals("image/jpeg")?"jpg":mime.substring(6);
+   ensureSession();byte[] raw=Base64.decode(content,Base64.DEFAULT);if(raw.length>(mime.startsWith("image/")?524288:2097152)||raw.length<1)throw new IOException("Attachment exceeds limit");
+   String ext=mime.equals("application/octet-stream")?"bin":mime.equals("audio/mp4")?"m4a":mime.equals("image/jpeg")?"jpg":mime.substring(6);
    String path=uid+"/"+UUID.randomUUID()+"."+ext;
    http("POST","/storage/v1/object/"+BUCKET+"/"+path,null,access,new Upload(raw,mime));reply(id,true,new JSONObject().put("path",path).toString());
   }catch(Exception e){reply(id,false,safeError(e));}});
