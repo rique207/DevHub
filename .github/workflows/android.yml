@@ -74,11 +74,11 @@ jobs:
           python3 - <<'PY'
           import zipfile
           with zipfile.ZipFile('DevHub.apk') as apk:
-              for name in ["home","community","jobs","plan","profile","settings","bookmark","share","arrow","external","refresh","news","check","plus","close","search","heart","repost","hype","more","image","calc","back","messages","people","friends","translate","heart-filled","hype-filled"]:
+              for name in ["home","community","jobs","plan","profile","settings","bookmark","share","arrow","external","refresh","news","check","plus","close","search","heart","repost","hype","more","image","calc","back","messages","people","friends","translate","heart-filled","hype-filled","moon","bell","cloud","download","upload","log-out","shield","github","pencil","chevron-right","hard-drive","info"]:
                   path = 'assets/icons/' + name + '.svg'
                   data = apk.read(path)
                   assert b'<svg' in data and b'</svg>' in data, path
-              print('Verified all 29 packaged SVG images')
+              print('Verified all 41 packaged SVG images')
           PY
           sha256sum DevHub.apk > DevHub.apk.sha256
       - uses: actions/upload-artifact@v4
