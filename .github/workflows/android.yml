@@ -12,6 +12,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     env:
+      DEVHUB_SUPABASE_URL: ${{ vars.DEVHUB_SUPABASE_URL }}
+      DEVHUB_SUPABASE_PUBLISHABLE_KEY: ${{ vars.DEVHUB_SUPABASE_PUBLISHABLE_KEY }}
       DEVHUB_ROBLOX_CLIENT_ID: ${{ vars.DEVHUB_ROBLOX_CLIENT_ID }}
       DEVHUB_GOOGLE_WEB_CLIENT_ID: ${{ vars.DEVHUB_GOOGLE_WEB_CLIENT_ID }}
       DEVHUB_VERSION_CODE: ${{ github.run_number }}

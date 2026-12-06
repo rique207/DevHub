@@ -7,6 +7,10 @@ def rbClient = System.getenv("DEVHUB_ROBLOX_CLIENT_ID") ?: ""
 def googleClient = System.getenv("DEVHUB_GOOGLE_WEB_CLIENT_ID") ?: ""
 if (rbClient && !(rbClient ==~ /[0-9]{6,40}/)) throw new GradleException("Invalid Roblox client ID")
 if (googleClient && !(googleClient ==~ /[A-Za-z0-9.-]+\.apps\.googleusercontent\.com/)) throw new GradleException("Invalid Google web client ID")
+def sbUrl = System.getenv("DEVHUB_SUPABASE_URL") ?: ""
+def sbKey = System.getenv("DEVHUB_SUPABASE_PUBLISHABLE_KEY") ?: ""
+if (sbUrl && !(sbUrl ==~ /https:\/\/[a-z0-9]+\.supabase\.co/)) throw new GradleException("Invalid Supabase URL")
+if (sbKey && !(sbKey ==~ /sb_publishable_[A-Za-z0-9_-]+/)) throw new GradleException("Use only a Supabase publishable key")
 def signingPath = System.getenv('DEVHUB_KEYSTORE')
 
 android {
@@ -20,6 +24,8 @@ android {
         versionName = versionNameValue
         buildConfigField("String", "ROBLOX_CLIENT_ID", '"' + rbClient + '"')
         buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", '"' + googleClient + '"')
+        buildConfigField("String", "SUPABASE_URL", '"' + sbUrl + '"')
+        buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", '"' + sbKey + '"')
         buildConfigField("String", "REPOSITORY", '"' + repoValue + '"')
     }
     buildFeatures { buildConfig = true }

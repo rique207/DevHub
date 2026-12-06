@@ -41,7 +41,7 @@ final class RobloxAuth {
    JSONObject profile=new JSONObject().put("id",uid).put("username",info.optString("preferred_username",uid)).put("name",info.optString("name",uid)).put("picture",info.optString("picture",""));
    if(!user.equals(a.cloud.verifiedAccount()))return;
    p.edit().putString("resultUser",user).putString("result",profile.toString()).commit();
-   a.send("rbLinked",profile.toString());
+   a.send("rbLinked",profile.toString());if(a.community.configured())a.community.linkRoblox(token.getString("access_token"),user);
   }catch(Exception e){a.send("rbError","Roblox OAuth failed: "+e.getMessage());}});
  }
  static String enc(String s)throws Exception{return URLEncoder.encode(s,"UTF-8");}
