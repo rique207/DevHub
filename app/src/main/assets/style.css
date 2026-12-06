@@ -420,3 +420,38 @@ body.subpage .screen-heading{min-height:54px;margin-bottom:8px;padding:5px 0;bac
 .story-dialog .story-inline-media{display:block;width:100%;height:auto;max-height:60vh;object-fit:contain;border-radius:10px;background:var(--surface)}
 .story-dialog video.story-attachment{aspect-ratio:16/9;object-fit:contain;background:#101114;touch-action:manipulation}
 .story-dialog .story-media-error{display:block;padding:14px 6px;text-align:center;color:var(--muted);font-size:11px;background:var(--surface);border-radius:7px}
+
+/* Required release: independent, non-dismissible Android update dialog. */
+#requiredUpdate{width:min(calc(100vw - 32px),440px);max-width:440px;max-height:calc(100dvh - 32px);margin:auto;padding:0;border:1px solid var(--line);border-radius:24px;background:var(--surface);color:var(--text);overflow-y:auto;box-shadow:0 24px 80px #0005}
+#requiredUpdate::backdrop{background:rgba(0,0,0,.72);backdrop-filter:blur(8px)}
+#requiredUpdate[open]{animation:dhUpdateReveal .25s cubic-bezier(.2,.8,.2,1) both}
+@keyframes dhUpdateReveal{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:none}}
+.dh-update-card{display:flex;flex-direction:column;align-items:stretch;gap:14px;padding:24px 20px 20px;text-align:center;min-width:0}
+.dh-update-emblem{display:grid;place-items:center;align-self:center;width:66px;height:66px;border-radius:20px;background:var(--soft);border:1px solid var(--line);color:var(--accent);margin-bottom:2px}
+.dh-update-emblem .ui-icon{height:30px;width:30px}
+.dh-update-kicker{text-transform:uppercase;letter-spacing:1.6px;color:var(--accent);font-size:10px;font-weight:800}
+.dh-update-card h1{font-size:27px;line-height:1.16;letter-spacing:-.7px;margin-top:-8px}
+.dh-update-intro{font-size:13px;line-height:1.6;max-width:340px;align-self:center}
+.dh-update-versions{display:grid;grid-template-columns:1fr 24px 1fr;gap:4px;align-items:center;padding:12px 8px;background:var(--bg);border:1px solid var(--line);border-radius:14px}
+.dh-update-versions div{display:grid;gap:3px;min-width:0}
+.dh-update-versions small{font-size:11px;overflow-wrap:anywhere}
+.dh-update-versions b{font-size:17px;font-variant-numeric:tabular-nums}
+.dh-update-versions div:last-child b{color:var(--accent)}
+.dh-update-version-arrow{color:var(--muted);font-size:19px}
+.dh-update-progress{display:grid;gap:9px;text-align:start;min-width:0}
+.dh-update-progress-meta{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:12px;color:var(--muted)}
+.dh-update-progress-meta b{color:var(--text);font-variant-numeric:tabular-nums;font-size:14px;white-space:nowrap}
+.dh-update-track{height:7px;position:relative;background:var(--elev);border-radius:20px;overflow:hidden}
+.dh-update-track i{height:100%;display:block;position:relative;max-width:100%;background:var(--accent);border-radius:inherit;transition:width .18s ease-out}
+.dh-update-progress[data-indeterminate=true] .dh-update-track i{animation:dhUpdateSweep 1.15s ease-in-out infinite;width:30%!important;transition:none}
+@keyframes dhUpdateSweep{from{transform:translateX(-110%)}to{transform:translateX(350%)}}
+.dh-update-progress small{font-size:11px;font-variant-numeric:tabular-nums}
+.dh-update-progress small:empty{display:none}
+.settings-list>.dh-update-progress{padding:10px 14px}
+.dh-update-actions{display:grid;gap:8px}
+.dh-update-actions .primary{display:flex;align-items:center;justify-content:center;gap:9px;min-height:48px;border-radius:12px}
+.dh-update-actions .primary .ui-icon{height:19px;width:19px}
+.dh-update-actions .flat{font-size:12px;min-height:36px}
+.dh-update-error{padding:10px;border:1px solid var(--line);background:var(--bg);border-radius:10px;color:var(--danger);overflow-wrap:anywhere}
+.dh-update-help,.dh-update-foot{font-size:11px;color:var(--muted)}
+@media(prefers-reduced-motion:reduce){#requiredUpdate[open]{animation:none}.dh-update-track i{transition:none}.dh-update-progress[data-indeterminate=true] .dh-update-track i{animation:none}}

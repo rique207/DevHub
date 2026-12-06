@@ -5,7 +5,7 @@ final class Network {
  static final String FORUM="https://devforum.roblox.com";
  static String endpoint(String kind){if("news".equals(kind))return FORUM+"/c/updates/announcements/36/l/latest.json";return FORUM+"/c/collaboration/"+(kind.equals("jobs")?"recruitment/82":"portfolios/83")+"/l/latest.json";}
  static JSONObject get(String address) throws Exception {
-  HttpURLConnection c=(HttpURLConnection)new URL(address).openConnection(); c.setConnectTimeout(12000);c.setReadTimeout(12000);c.setRequestProperty("Accept","application/json");c.setRequestProperty("User-Agent","DevHub/1.0 (Android; public feed reader)");
+  HttpURLConnection c=(HttpURLConnection)new URL(address).openConnection(); c.setConnectTimeout(12000);c.setReadTimeout(12000);c.setRequestProperty("Accept","application/json");if(address.startsWith("https://api.github.com/")){c.setUseCaches(false);c.setRequestProperty("Cache-Control","no-cache");}c.setRequestProperty("User-Agent","DevHub/1.0 (Android; public feed reader)");
   try {if(c.getResponseCode()!=200)throw new IOException("HTTP "+c.getResponseCode());try(InputStream in=c.getInputStream(); ByteArrayOutputStream out=new ByteArrayOutputStream()){byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1){if(out.size()+n>4000000)throw new IOException("Response too large");out.write(b,0,n);}return new JSONObject(out.toString("UTF-8"));}}finally{c.disconnect();}
  }
  static JSONArray topics(String kind)throws Exception{

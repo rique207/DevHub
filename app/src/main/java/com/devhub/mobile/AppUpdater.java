@@ -28,8 +28,9 @@ final class AppUpdater {
  private File ready;
  AppUpdater(MainActivity a){this.a=a;}
  private void emit(String event,String data){if(!closed)a.send(event,data);}
- private void state(String name,int progress,String message){
-  try{emit("updateProgress",new JSONObject().put("state",name).put("percent",progress).put("message",message).toString());}catch(Exception ignored){}
+ private void state(String name,int progress,String message){state(name,progress,message,0,0);}
+ private void state(String name,int progress,String message,long downloaded,long total){
+  try{emit("updateProgress",new JSONObject().put("state",name).put("percent",progress).put("message",message).put("downloaded",downloaded).put("total",total).toString());}catch(Exception ignored){}
  }
  private static JSONObject latestApi()throws Exception{
   JSONObject r=Network.get("https://api.github.com/repos/"+BuildConfig.REPOSITORY+"/releases/latest");
@@ -52,7 +53,7 @@ final class AppUpdater {
  private static String releaseRoot(){return "https://github.com/"+BuildConfig.REPOSITORY+"/releases";}
  private static HttpURLConnection connect(URL url)throws IOException{
   if(!trusted(url))throw new IOException("Untrusted release host");
-  HttpURLConnection c=(HttpURLConnection)url.openConnection();c.setInstanceFollowRedirects(false);c.setConnectTimeout(12000);c.setReadTimeout(12000);c.setRequestProperty("User-Agent","DevHub Android updater");c.setRequestProperty("Accept-Encoding","identity");return c;
+  HttpURLConnection c=(HttpURLConnection)url.openConnection();c.setInstanceFollowRedirects(false);c.setUseCaches(false);c.setRequestProperty("Cache-Control","no-cache");c.setConnectTimeout(12000);c.setReadTimeout(12000);c.setRequestProperty("User-Agent","DevHub Android updater");c.setRequestProperty("Accept-Encoding","identity");return c;
  }
  private static boolean redirect(int status){return status==301||status==302||status==303||status==307||status==308;}
  private static String checksum(String tag)throws Exception{
@@ -88,12 +89,12 @@ final class AppUpdater {
   try{return latestApi();}catch(Exception api){try{return latestWeb();}catch(Exception web){throw new IOException("GitHub API: "+api.getMessage()+"; release fallback: "+web.getMessage());}}
  }
  void check(){
-  if(closed||!checking.compareAndSet(false,true))return;
+  if(closed||busy.get()||!checking.compareAndSet(false,true))return;
   io.execute(()->{try{emit("update",latestRelease().toString());}catch(Exception e){emit("updateError",String.valueOf(e.getMessage()));}finally{checking.set(false);}});
  }
  void install(){
   if(closed||!busy.compareAndSet(false,true))return;
-  state("downloading",0,"Downloading update…");
+  state("downloading",-1,"Downloading update…");
   io.execute(()->{
    File tmp=null;
    try{
@@ -128,10 +129,10 @@ final class AppUpdater {
     break;
    }
    if(c==null)throw new IOException("Too many redirects");
-   long expected=r.optLong("size",0),total=0;long length=c.getContentLengthLong();if(expected<=0&&length>0)expected=length;if(expected>LIMIT)throw new IOException("APK too large");int last=-1;MessageDigest digest=MessageDigest.getInstance("SHA-256");
+   long expected=r.optLong("size",0),total=0;long length=c.getContentLengthLong();if(expected<=0&&length>0)expected=length;if(expected>LIMIT)throw new IOException("APK too large");int last=-2;long lastUpdate=0;state("downloading",expected>0?0:-1,"Downloading update…",0,expected);MessageDigest digest=MessageDigest.getInstance("SHA-256");
    try(InputStream in=c.getInputStream();FileOutputStream out=new FileOutputStream(target)){
     byte[] buf=new byte[32768];int n;
-    while((n=in.read(buf))!=-1){if(closed||Thread.currentThread().isInterrupted())throw new IOException("Download cancelled");total+=n;if((expected>0&&total>expected)||total>LIMIT)throw new IOException("Unexpected file size");out.write(buf,0,n);digest.update(buf,0,n);int pct=expected>0?(int)(total*100/expected):Math.min(95,(int)(total*100/LIMIT));if(pct/5!=last){last=pct/5;state("downloading",pct,"Downloading update…");}}
+    while((n=in.read(buf))!=-1){if(closed||Thread.currentThread().isInterrupted())throw new IOException("Download cancelled");total+=n;if((expected>0&&total>expected)||total>LIMIT)throw new IOException("Unexpected file size");out.write(buf,0,n);digest.update(buf,0,n);int pct=expected>0?(int)(total*100/expected):-1;long now=android.os.SystemClock.elapsedRealtime();if((pct!=last&&now-lastUpdate>=140)||now-lastUpdate>=700||pct==100&&last!=100){last=pct;lastUpdate=now;state("downloading",pct,"Downloading update…",total,expected);}}
     out.getFD().sync();
    }
    if(total<=0||(expected>0&&total!=expected)||!hex(digest.digest()).equalsIgnoreCase(r.getString("digest")))throw new IOException("SHA-256 mismatch");
