@@ -395,3 +395,15 @@ body.subpage .screen-heading{min-height:54px;margin-bottom:8px;padding:5px 0;bac
 .story-dialog .story-progress span{background:var(--line)}
 .story-dialog .story-progress span.active,.story-dialog .story-progress .current i{background:var(--accent)}
 @media(max-height:600px){.story-dialog .story-image{max-height:21vh}.story-dialog .story-main{gap:8px}.story-dialog .story-text{font-size:14px}.story-dialog .story-mark{height:42px}}
+
+/* Detailed but condensed stories: a single vertical reading surface, with wide technical content. */
+.story-dialog #storyContent{min-height:0;min-width:0;overflow:hidden}
+.story-dialog .story-main{flex:1 1 0;min-height:0;min-width:0;max-width:100%;overflow-y:auto;overflow-x:hidden;touch-action:pan-x pan-y;overscroll-behavior-y:contain;scrollbar-width:thin;-webkit-overflow-scrolling:touch;padding-bottom:18px}
+.story-dialog .story-main>*{min-width:0;max-width:100%}
+.story-dialog .story-text{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;min-width:0;max-width:100%;overflow:visible}
+.story-dialog .story-summary-paragraph{font-size:14px;line-height:1.75}
+.story-dialog .story-code-block{width:100%;min-width:0;max-width:100%;overflow:hidden}
+.story-dialog .story-code-block pre{width:100%;box-sizing:border-box;max-width:100%;max-height:none;overflow-x:auto;overflow-y:hidden;white-space:pre;word-break:normal;overflow-wrap:normal;touch-action:pan-x pan-y;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;font-size:12px;line-height:1.65}
+.story-dialog .story-code-block code{white-space:pre;word-break:normal;overflow-wrap:normal}
+.story-dialog .story-table-wrap{width:100%;min-width:0;max-width:100%;overflow-x:auto;touch-action:pan-x pan-y;overscroll-behavior-x:contain}
+.story-dialog .story-footer{flex:0 0 auto}

@@ -27,9 +27,10 @@ document.addEventListener('toggle',e=>{if(e.target.matches?.('.settings-advanced
 function cleanDisplayText(value){let text=String(value??'').replace(/&(?:amp;)?hellip;/gi,'…').replace(/&(?:amp;)?nbsp;/gi,' ').replace(/&(?:amp;)?(?:quot|#34);/gi,'"').replace(/&(?:amp;)?(?:apos|#39);/gi,"'").replace(/&(?:amp;)?amp;/gi,'&').replace(/\uFFFC/g,'');return text.replace(/(?:^|\n)\s*(?:outside-caption|image|screenshot|screen shot|unknown|untitled|img[_-]?\d+|[^\n ]+\.(?:png|jpe?g|webp|gif))\s*(?:\d{2,5}\s*[×x]\s*\d{2,5}\s*(?:\d+(?:\.\d+)?\s*(?:KB|MB|GB))?)?\s*(?=\n|$)/gi,'').replace(/\boutside-caption\s*\d{2,5}\s*[×x]\s*\d{2,5}\s*\d+(?:\.\d+)?\s*(?:KB|MB|GB)\b/gi,'').trim()}
 function storyLabel(x,i){return String(x.title||'').replace(/^\s*\[(?:update|announcement|new)\]\s*/i,'').trim()||'Roblox '+(i+1)}
 // Extractive digest from the full article, not the truncated feed excerpt.
-function storySummary(value,title=''){
+function storySummary(value,title='',budget=1900,maxSentences=10){
  const clean=cleanDisplayText(value).replace(/\r\n?/g,'\n').replace(/https?:\/\/\S+/gi,'').replace(/(?:^|\n)\s*\d{2,5}\s*[×x]\s*\d{2,5}\s*(?:\d+(?:\.\d+)?\s*(?:KB|MB|GB))?\s*(?=\n|$)/gi,'\n').trim();
  if(!clean)return [];
+ budget=Math.max(160,Math.min(2600,budget));
  const units=[],keys=new Set((String(title).toLowerCase().match(/[\p{L}\p{N}]{4,}/gu)||[]));
  const skip=/^(?:hello(?: everyone| developers| creators)?|hi(?: everyone| developers| creators)?|hey(?: everyone| developers| creators)?|thanks|thank you|key takeaways|overview|introduction|summary|what'?s new|details|feedback|let us know|please share)[!:. ,]*$/i;
  for(const raw of clean.split(/\n+/)){
@@ -43,14 +44,16 @@ function storySummary(value,title=''){
   }
  }
  const clip=(s,n)=>{let chars=Array.from(s);if(chars.length<=n)return s;let cut=chars.slice(0,n-1).join('');let at=cut.lastIndexOf(' ');if(at>n*.65)cut=cut.slice(0,at);return cut.trimEnd()+'…'};
- if(!units.length)return [clip(clean.replace(/\s+/g,' '),420)];
+ if(!units.length)return [clip(clean.replace(/\s+/g,' '),budget)];
  const selected=[],ranked=[...units].sort((a,b)=>b.score-a.score||a.index-b.index);
- const intro=units.find(u=>u.score>=0&&u.text.length<=300);
+ const intro=units.find(u=>u.score>=0&&u.text.length<=Math.min(450,budget));
  if(intro)selected.push(intro);
  let size=selected.reduce((sum,u)=>sum+u.text.length,0);
- for(const u of ranked){if(selected.length>=3||selected.includes(u)||u.score<0)continue;if(size+u.text.length+1<=420){selected.push(u);size+=u.text.length+1}}
- if(!selected.length)return [clip(ranked[0].text,420)];
- return [clip(selected.sort((a,b)=>a.index-b.index).map(u=>u.text).join(' '),420)];
+ for(const u of ranked){if(selected.length>=maxSentences||selected.includes(u)||u.score<0)continue;if(size+u.text.length+1<=budget){selected.push(u);size+=u.text.length+1}}
+ if(!selected.length)return [clip(ranked[0].text,budget)];
+ const paragraphs=[];let current='';
+ for(const u of selected.sort((a,b)=>a.index-b.index)){if(current&&current.length+u.text.length>340){paragraphs.push(current);current=''}current+=(current?' ':'')+u.text}if(current)paragraphs.push(current);
+ return paragraphs;
 }
 
 // Story labels remain localized without sending code through translation.
