@@ -23,10 +23,10 @@ import java.util.*;
 final class CommunityClient {
  private static final String ALIAS="devhub-community-v1", BUCKET="community-media";
  private static final String URL=BuildConfig.SUPABASE_URL, KEY=BuildConfig.SUPABASE_PUBLISHABLE_KEY;
- private final MainActivity a;private final SharedPreferences store;private final ExecutorService io=Executors.newSingleThreadExecutor();
+ private final MainActivity a;private final ChatRealtime realtime;private final SharedPreferences store;private final ExecutorService io=Executors.newSingleThreadExecutor();
  private volatile boolean closed=false, signingIn=false;
  private String access="",refresh="",uid="",email="";private long expires=0;
- CommunityClient(MainActivity a){this.a=a;store=a.getSharedPreferences("community_session",0);}
+ CommunityClient(MainActivity a){this.a=a;realtime=new ChatRealtime(a);store=a.getSharedPreferences("community_session",0);}
  boolean configured(){return !URL.isEmpty()&&!KEY.isEmpty()&&!BuildConfig.GOOGLE_WEB_CLIENT_ID.isEmpty()&&!BuildConfig.ROBLOX_CLIENT_ID.isEmpty();}
  private void emit(String event,String data){if(!closed)a.send(event,data);}
  private void statusMessage(String state,JSONObject profile,String error){try{JSONObject x=new JSONObject().put("state",state).put("error",error);if(profile!=null)x.put("profile",profile);emit("communityState",x.toString());}catch(Exception ignored){}}
@@ -93,11 +93,12 @@ final class CommunityClient {
   acceptSession(new JSONObject(http("POST","/auth/v1/token?grant_type=refresh_token",body.toString(),null,null)),local);
  }
  private void clearMemory(){access="";refresh="";uid="";email="";expires=0;}
- void signOut(){store.edit().clear().apply();io.execute(()->{try{if(!access.isEmpty())http("POST","/auth/v1/logout?scope=local","{}",access,null);}catch(Exception ignored){}clearMemory();});}
+ void signOut(){realtime.stop();store.edit().clear().apply();io.execute(()->{try{if(!access.isEmpty())http("POST","/auth/v1/logout?scope=local","{}",access,null);}catch(Exception ignored){}clearMemory();});}
+ void chatRealtime(String peer,String group){if(closed)return;if((peer==null||peer.isEmpty())&&(group==null||group.isEmpty())){realtime.stop();return;}if(!(uuid(peer)&&!uuid(group)||uuid(group)&&!uuid(peer)))return;io.execute(()->{try{ensureSession();if(!closed)realtime.start(uid,peer,group,access);}catch(Exception e){realtime.stop();}});}
  private static boolean uuid(String v){return v!=null&&v.matches("[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}");}
  private static boolean safePath(String path){return path!=null&&path.length()<4000&&!path.contains("\\")&&!path.contains("#")&&!path.contains("\n")&&!path.contains("\r")&&
  (path.matches("^/rest/v1/community_(profiles|posts|reactions|friends|messages|blocks|reports|moderation_log|comments|reviews|groups|group_members|message_reactions)(\\?[^#]*)?$")||
- path.matches("^/rest/v1/rpc/community_(feed|accept_friend|moderate|is_staff|post_cards|review_summary|admin_metrics|group_create|group_manage|presence|chat_presence)(\\?[^#]*)?$")||
+ path.matches("^/rest/v1/rpc/community_(feed|accept_friend|moderate|is_staff|post_cards|review_summary|admin_metrics|group_create|group_manage|presence|chat_presence|chat_delta)(\\?[^#]*)?$")||
  path.matches("^/storage/v1/object/sign/community-media/[a-f0-9-]{36}/[a-f0-9-]{36}\\.(webp|jpg|png|gif|bin|m4a)$"));}
  void request(String id,String method,String path,String body){
   if(!configured()||id==null||!id.matches("[0-9]{1,12}")||!safePath(path)||!Arrays.asList("GET","POST","PATCH","DELETE").contains(method)||body==null||body.length()>24000)return;
@@ -134,5 +135,5 @@ final class CommunityClient {
  }
  private static String encrypt(String value)throws Exception{Cipher c=Cipher.getInstance("AES/GCM/NoPadding");c.init(Cipher.ENCRYPT_MODE,key());return Base64.encodeToString(c.getIV(),Base64.NO_WRAP)+"."+Base64.encodeToString(c.doFinal(value.getBytes(StandardCharsets.UTF_8)),Base64.NO_WRAP);}
  private static String decrypt(String value)throws Exception{String[] p=value.split("\\.",2);Cipher c=Cipher.getInstance("AES/GCM/NoPadding");c.init(Cipher.DECRYPT_MODE,key(),new GCMParameterSpec(128,Base64.decode(p[0],Base64.DEFAULT)));return new String(c.doFinal(Base64.decode(p[1],Base64.DEFAULT)),StandardCharsets.UTF_8);}
- void close(){closed=true;io.shutdownNow();}
+ void close(){closed=true;realtime.close();io.shutdownNow();}
 }
