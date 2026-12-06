@@ -407,3 +407,16 @@ body.subpage .screen-heading{min-height:54px;margin-bottom:8px;padding:5px 0;bac
 .story-dialog .story-code-block code{white-space:pre;word-break:normal;overflow-wrap:normal}
 .story-dialog .story-table-wrap{width:100%;min-width:0;max-width:100%;overflow-x:auto;touch-action:pan-x pan-y;overscroll-behavior-x:contain}
 .story-dialog .story-footer{flex:0 0 auto}
+
+/* Native media in DevForum stories, including side-by-side comparison tables. */
+.story-dialog .story-table-wrap{max-width:100%;width:100%;overflow-x:auto}
+.story-dialog .story-table{width:100%;table-layout:fixed}
+.story-dialog .story-table td,.story-dialog .story-table th{min-width:0;padding:8px;vertical-align:top}
+.story-dialog .story-table-cell{display:block;white-space:normal;overflow-wrap:anywhere}
+.story-dialog .story-cell-media{display:block;width:100%;height:auto;max-height:230px;object-fit:contain;background:var(--surface);border-radius:7px;min-width:0}
+.story-dialog .story-cell-media+.story-table-cell{margin-top:7px}
+.story-dialog .story-cell-media+.story-cell-media{margin-top:6px}
+.story-dialog .story-media-figure{margin:0;width:100%;min-width:0}
+.story-dialog .story-inline-media{display:block;width:100%;height:auto;max-height:60vh;object-fit:contain;border-radius:10px;background:var(--surface)}
+.story-dialog video.story-attachment{aspect-ratio:16/9;object-fit:contain;background:#101114;touch-action:manipulation}
+.story-dialog .story-media-error{display:block;padding:14px 6px;text-align:center;color:var(--muted);font-size:11px;background:var(--surface);border-radius:7px}

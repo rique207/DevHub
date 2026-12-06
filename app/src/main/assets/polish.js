@@ -19,8 +19,8 @@ function beginStoryClock(){cancelAnimationFrame(storyFrame);storyElapsed=0;story
 (function(){let d=$('#storyDialog');
  d.addEventListener('close',()=>{cancelAnimationFrame(storyFrame);storyPress=null;storyPaused=false});
  d.addEventListener('scroll',()=>{storyScrollAt=performance.now()},true);
- d.addEventListener('pointerdown',e=>{if(!e.isPrimary||e.button!==0||e.target.closest('button,a,input,textarea,.story-footer'))return;storyPress={id:e.pointerId,x:e.clientX,y:e.clientY,time:performance.now()};storyPaused=true});
- function resume(e){let p=storyPress;if(!p||p.id!==e.pointerId)return;storyPaused=false;storyPress=null;if(e.type==='pointercancel'||e.target.closest('button,a,.story-footer'))return;let elapsed=performance.now()-p.time,dx=e.clientX-p.x,dy=e.clientY-p.y;if(elapsed<350&&Math.hypot(dx,dy)<16&&performance.now()-storyScrollAt>350){let r=d.getBoundingClientRect(),x=(e.clientX-r.left)/r.width;if(x<.42){if(storyIndex>0)openStory(storyIndex-1)}else if(x>.58)openStory(storyIndex+1)}}
+ d.addEventListener('pointerdown',e=>{if(!e.isPrimary||e.button!==0||e.target.closest('button,a,input,textarea,video,.story-footer'))return;storyPress={id:e.pointerId,x:e.clientX,y:e.clientY,time:performance.now()};storyPaused=true});
+ function resume(e){let p=storyPress;if(!p||p.id!==e.pointerId)return;storyPaused=false;storyPress=null;if(e.type==='pointercancel'||e.target.closest('button,a,video,.story-footer'))return;let elapsed=performance.now()-p.time,dx=e.clientX-p.x,dy=e.clientY-p.y;if(elapsed<350&&Math.hypot(dx,dy)<16&&performance.now()-storyScrollAt>350){let r=d.getBoundingClientRect(),x=(e.clientX-r.left)/r.width;if(x<.42){if(storyIndex>0)openStory(storyIndex-1)}else if(x>.58)openStory(storyIndex+1)}}
  d.addEventListener('pointerup',resume);d.addEventListener('pointercancel',resume);
  d.addEventListener('keydown',e=>{if(!e.target.closest('.story-code-block,.story-table-wrap')&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){e.preventDefault();if(e.key==='ArrowLeft'){if(storyIndex>0)openStory(storyIndex-1)}else openStory(storyIndex+1)}});
 })();
