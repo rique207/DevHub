@@ -1,4 +1,8 @@
 begin;
+-- Existing deployments must delete queued objects through the Storage API, not SQL.
+create table if not exists devhub_private.dm_cleanup(name text primary key);
+alter table devhub_private.dm_cleanup enable row level security;
+revoke all on devhub_private.dm_cleanup from public,anon,authenticated;
 lock table public.community_messages in access exclusive mode;
 insert into devhub_private.dm_cleanup(name) select distinct o.name from storage.objects o where o.bucket_id='community-media' and exists(select 1 from public.community_messages m where m.media_path=o.name) and not exists(select 1 from public.community_posts p where p.media_path=o.name) and not exists(select 1 from public.community_profiles p where p.avatar_path=o.name or p.banner_path=o.name) on conflict do nothing;
 drop policy if exists community_chat_media_read on storage.objects;
