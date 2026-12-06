@@ -12,6 +12,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     env:
+      DEVHUB_ROBLOX_CLIENT_ID: ${{ vars.DEVHUB_ROBLOX_CLIENT_ID }}
+      DEVHUB_GOOGLE_WEB_CLIENT_ID: ${{ vars.DEVHUB_GOOGLE_WEB_CLIENT_ID }}
       DEVHUB_VERSION_CODE: ${{ github.run_number }}
       DEVHUB_VERSION_NAME: 1.0.${{ github.run_number }}
       DEVHUB_STORE_PASSWORD: ${{ secrets.DEVHUB_STORE_PASSWORD }}

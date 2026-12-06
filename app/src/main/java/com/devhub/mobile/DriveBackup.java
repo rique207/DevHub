@@ -2,6 +2,11 @@ package com.devhub.mobile;
 
 import android.accounts.Account;
 import android.accounts.AccountManager;
+import com.google.android.gms.common.AccountPicker;
+import androidx.credentials.*;
+import androidx.credentials.exceptions.GetCredentialException;
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -42,12 +47,20 @@ final class DriveBackup {
   if(busy)return;
   snapshot="";mode="login";busy=true;
   try {
-   Intent i=AccountManager.newChooseAccountIntent(null,null,new String[]{"com.google"},null,null,null,null);
-   activity.startActivityForResult(i,PICK);
+   if(!BuildConfig.GOOGLE_WEB_CLIENT_ID.isEmpty()){
+    GetCredentialRequest request=new GetCredentialRequest.Builder().addCredentialOption(new GetSignInWithGoogleOption.Builder(BuildConfig.GOOGLE_WEB_CLIENT_ID).build()).build();
+    CredentialManager.create(activity).getCredentialAsync(activity,request,new android.os.CancellationSignal(),activity.getMainExecutorCompat(),new CredentialManagerCallback<GetCredentialResponse,GetCredentialException>(){
+      public void onResult(GetCredentialResponse response){try{Credential credential=response.getCredential();GoogleIdTokenCredential google=GoogleIdTokenCredential.createFrom(credential.getData());selectAccount(google.getId());}catch(Exception e){fail("Could not read Google account");}}
+      public void onError(GetCredentialException e){fail("Google sign-in cancelled or unavailable: "+e.getMessage());}
+    });
+   }else{
+    Intent i=AccountPicker.newChooseAccountIntent(new AccountPicker.AccountChooserOptions.Builder().setAllowableAccountsTypes(java.util.Collections.singletonList("com.google")).setAlwaysShowAccountPicker(true).build());
+    activity.startActivityForResult(i,PICK);
+   }
   }catch(Exception e){fail("Google account picker is unavailable");}
  }
  void disconnect(){if(busy){emit("cloudError","Wait until the current backup finishes");return;}
-  prefs.edit().clear().apply();queued=null;emit("cloudSignedOut","");
+  prefs.edit().clear().apply();queued=null;emit("cloudSignedOut","");if(!BuildConfig.GOOGLE_WEB_CLIENT_ID.isEmpty()){try{CredentialManager.create(activity).clearCredentialStateAsync(new ClearCredentialStateRequest(),null,activity.getMainExecutorCompat(),new CredentialManagerCallback<Void,androidx.credentials.exceptions.ClearCredentialException>(){public void onResult(Void v){}public void onError(androidx.credentials.exceptions.ClearCredentialException e){}});}catch(Exception ignored){}}
  }
  void sync(String data,String how){
   if(closed||verifiedAccount().isEmpty())return;
@@ -78,14 +91,14 @@ final class DriveBackup {
   if(request==PICK){
    String email=data.getStringExtra(AccountManager.KEY_ACCOUNT_NAME);
    if(email==null||email.isEmpty()){fail("No Google account selected");return true;}
-   if(!email.equals(account()))prefs.edit().clear().putString("account",email).apply();
-   authorize();
+   selectAccount(email);
   }else{
    try{authorized(Identity.getAuthorizationClient(activity).getAuthorizationResultFromIntent(data));}
    catch(Exception e){fail("Google authorization failed: "+e.getMessage());}
   }
   return true;
  }
+ private void selectAccount(String email){if(email==null||email.isEmpty()){fail("No Google account selected");return;}if(!email.equals(account()))prefs.edit().clear().putString("account",email).apply();authorize();}
  private void authorized(AuthorizationResult result){
   String token=result.getAccessToken();
   if(token==null||token.isEmpty()){fail("Google did not grant Drive access");return;}

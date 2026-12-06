@@ -13,12 +13,12 @@ final class RobloxAuth {
  static final String REDIRECT="com.devhub.mobile://oauth/roblox";
  final MainActivity a; final SharedPreferences p; final ExecutorService io=Executors.newSingleThreadExecutor();
  RobloxAuth(MainActivity activity){a=activity;p=a.getSharedPreferences("roblox_oauth",0);}
- String client(){return p.getString("client","");}
+ String client(){return BuildConfig.ROBLOX_CLIENT_ID.isEmpty()?p.getString("client",""):BuildConfig.ROBLOX_CLIENT_ID;}
  String takeResult(){String user=a.cloud.verifiedAccount();if(user.isEmpty()||!user.equals(p.getString("resultUser","")))return "";String s=p.getString("result","");p.edit().remove("result").remove("resultUser").apply();return s;}
  static String random(){byte[] b=new byte[32];new SecureRandom().nextBytes(b);return Base64.encodeToString(b,Base64.URL_SAFE|Base64.NO_PADDING|Base64.NO_WRAP);}
  void login(String id){
   String user=a.cloud.verifiedAccount();if(user.isEmpty())return;
-  if(id==null||!id.matches("[0-9]{6,40}")){a.send("rbError","Enter the Roblox OAuth client ID first.");return;}
+  if(id==null||!id.matches("[0-9]{6,40}")){a.send("rbError","Roblox sign-in is not configured by the developer yet.");return;}
   try{
    String v=random(),state=random(),challenge=Base64.encodeToString(MessageDigest.getInstance("SHA-256").digest(v.getBytes(StandardCharsets.US_ASCII)),Base64.URL_SAFE|Base64.NO_PADDING|Base64.NO_WRAP);
    p.edit().putString("client",id).putString("state",state).putString("verifier",v).putString("user",user).putLong("expires",System.currentTimeMillis()+600000).remove("result").remove("resultUser").commit();
