@@ -28,3 +28,8 @@ Roblox connection uses official public OAuth authorization code with PKCE and sy
 
 ## In-app updater
 Settings > Update now downloads the official GitHub release directly into private cache, verifies the release SHA-256, exact package, version and signing certificate against the installed app, then opens the Android package installer. Android may require one-time permission to install apps from DevHub and always retains final user approval. No browser is needed for subsequent updates. The previous release must be updated once to gain this feature.
+
+## Redesigned social interface and stories
+Official Roblox announcements are loaded from DevForum category 36 as a swipeable, read-tracked story rail. The feed supports private bookmarks and Android sharing; no fake likes or public posting. The profile includes manually selected project tiles, Roblox identity and a self-reported X profile link (not X OAuth). The Robux balance is removed; calculator remains. Group experiences are no longer fetched or shown.
+
+For one-tap Roblox OAuth, the developer registers a public app and sets the public Actions repository variable `DEVHUB_ROBLOX_CLIENT_ID`. Existing previously configured IDs still work. For Google's modern Credential Manager sign-in sheet, create a Web application OAuth client in the same Google Cloud project and set the repository variable `DEVHUB_GOOGLE_WEB_CLIENT_ID`. Without it, the official Google Play services account picker and Drive authorization remain functional. No passwords, cookies or client secrets are requested. Configure both variables at https://github.com/rique207/DevHub/settings/variables/actions and run the Android workflow. Android OAuth registration for package com.devhub.mobile and signing SHA-1 remains necessary.
