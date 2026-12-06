@@ -95,14 +95,14 @@ function dhFinish(j,value,ok){
  dhPump();
 }
 function dhTranslationEvent(e,s){if(e!=='translation')return false;try{let v=JSON.parse(s),j=dhActive;if(j&&v.id===j.id)dhFinish(j,v.ok?String(v.text):j.text,!!v.ok)}catch{}return true}
-const dhPostSelector='.social-post .post-body h3,.social-post .post-body p,.story-label,.story-main h1,#storyText .story-summary-paragraph,.reader-article h1,.reader-text,.cm-caption-text,.public-profile .cm-post p';
+const dhPostSelector='.social-post .post-body h3,.social-post .post-body p,.story-label,.story-main h1,#storyText .story-summary-paragraph,#storyText .story-section-title,#storyText .story-table-cell,.reader-article h1,.reader-text,.cm-caption-text,.public-profile .cm-post p';
 const dhNodes=new WeakMap();let dhObserver=null;
 function dhPaint(el,state,value,animate){
  if(!el.isConnected||dhNodes.get(el)!==state||prefs.lang!==state.lang)return;
  state.translated=value;el.classList.remove('dh-translating');el.removeAttribute('aria-busy');
  if(state.showOriginal||el.textContent===value)return;
  // Text stays in place during loading. One atomic replacement; no layout teardown.
- el.textContent=value;
+ if(el.classList.contains('story-summary-paragraph'))el.innerHTML=storyEmphasis(value,el.closest('#storyText')?.dataset.title||'');else el.textContent=value;
  if(animate&&typeof el.animate==='function'&&!matchMedia('(prefers-reduced-motion: reduce)').matches)el.animate([{opacity:.25},{opacity:1}],{duration:220,easing:'ease-out'});
  let box=el.closest('.social-post,.cm-social-post,.reader-article,.story-main,.public-profile .cm-post');
  if(box&&value!==state.original)dhTranslationToggle(box);
@@ -121,7 +121,7 @@ function dhTranslationToggle(box){
  b.onclick=()=>{
   let states=[...box.querySelectorAll(dhPostSelector)].map(el=>[el,dhNodes.get(el)]).filter(x=>x[1]?.translated!==null&&x[1]?.translated!==undefined);
   let original=!states.every(x=>x[1].showOriginal);
-  for(let [el,s] of states){s.showOriginal=original;el.textContent=original?s.original:s.translated}
+  for(let [el,s] of states){s.showOriginal=original;let value=original?s.original:s.translated;if(el.classList.contains('story-summary-paragraph'))el.innerHTML=storyEmphasis(value,el.closest('#storyText')?.dataset.title||'');else el.textContent=value}
   b.textContent=original?(prefs.lang==='pt'?'Ver tradução':t('See translation')):(prefs.lang==='pt'?'Ver original':t('See original'));
  };
  box.append(b)
