@@ -23,7 +23,7 @@ final class AppUpdater {
  private static final long LIMIT=100L*1024*1024;
  private final MainActivity a;
  private final ExecutorService io=Executors.newSingleThreadExecutor();
- private final AtomicBoolean busy=new AtomicBoolean();
+ private final AtomicBoolean busy=new AtomicBoolean(),checking=new AtomicBoolean();
  private volatile boolean closed=false;
  private File ready;
  AppUpdater(MainActivity a){this.a=a;}
@@ -31,7 +31,7 @@ final class AppUpdater {
  private void state(String name,int progress,String message){
   try{emit("updateProgress",new JSONObject().put("state",name).put("percent",progress).put("message",message).toString());}catch(Exception ignored){}
  }
- private JSONObject latest()throws Exception{
+ private static JSONObject latestApi()throws Exception{
   JSONObject r=Network.get("https://api.github.com/repos/"+BuildConfig.REPOSITORY+"/releases/latest");
   if(r.optBoolean("draft")||r.optBoolean("prerelease"))throw new IOException("Not a stable release");
   String tag=r.getString("tag_name");
@@ -49,9 +49,47 @@ final class AppUpdater {
   }
   throw new IOException("No signed APK in latest release");
  }
+ private static String releaseRoot(){return "https://github.com/"+BuildConfig.REPOSITORY+"/releases";}
+ private static HttpURLConnection connect(URL url)throws IOException{
+  if(!trusted(url))throw new IOException("Untrusted release host");
+  HttpURLConnection c=(HttpURLConnection)url.openConnection();c.setInstanceFollowRedirects(false);c.setConnectTimeout(12000);c.setReadTimeout(12000);c.setRequestProperty("User-Agent","DevHub Android updater");c.setRequestProperty("Accept-Encoding","identity");return c;
+ }
+ private static boolean redirect(int status){return status==301||status==302||status==303||status==307||status==308;}
+ private static String checksum(String tag)throws Exception{
+  URL url=new URL(releaseRoot()+"/download/"+tag+"/DevHub.apk.sha256");
+  for(int i=0;i<6;i++){
+   HttpURLConnection c=connect(url);
+   try{
+    int status=c.getResponseCode();
+    if(redirect(status)){String next=c.getHeaderField("Location");if(next==null)throw new IOException("Invalid checksum redirect");url=new URL(url,next);continue;}
+    if(status!=200)throw new IOException("Checksum HTTP "+status);
+    try(InputStream in=c.getInputStream();ByteArrayOutputStream out=new ByteArrayOutputStream()){
+     byte[] b=new byte[512];int n;while((n=in.read(b))!=-1){if(out.size()+n>4096)throw new IOException("Invalid checksum size");out.write(b,0,n);}
+     String value=out.toString("UTF-8").trim();java.util.regex.Matcher m=java.util.regex.Pattern.compile("^([a-fA-F0-9]{64})[ \\t]+\\*?DevHub\\.apk$").matcher(value);
+     if(!m.matches())throw new IOException("Invalid APK checksum");return m.group(1).toLowerCase(Locale.ROOT);
+    }
+   }finally{c.disconnect();}
+  }
+  throw new IOException("Too many checksum redirects");
+ }
+ private static JSONObject latestWeb()throws Exception{
+  URL origin=new URL(releaseRoot()+"/latest");HttpURLConnection c=connect(origin);String tag;
+  try{
+   int status=c.getResponseCode();if(!redirect(status))throw new IOException("Release page HTTP "+status);
+   String next=c.getHeaderField("Location");if(next==null)throw new IOException("Missing release redirect");URL destination=new URL(origin,next);
+   String prefix="/"+BuildConfig.REPOSITORY+"/releases/tag/";
+   if(!trusted(destination)||!"github.com".equalsIgnoreCase(destination.getHost())||!destination.getPath().startsWith(prefix)||destination.getQuery()!=null||destination.getRef()!=null)throw new IOException("Unexpected release redirect");
+   tag=destination.getPath().substring(prefix.length());if(!tag.matches("build-[0-9]{1,9}"))throw new IOException("Invalid release version");
+  }finally{c.disconnect();}
+  int version=Integer.parseInt(tag.substring(6));boolean available=version>BuildConfig.VERSION_CODE;
+  return new JSONObject().put("available",available).put("tag",tag).put("version",version).put("url",releaseRoot()+"/download/"+tag+"/DevHub.apk").put("digest",available?checksum(tag):"").put("size",0);
+ }
+ static JSONObject latestRelease()throws Exception{
+  try{return latestApi();}catch(Exception api){try{return latestWeb();}catch(Exception web){throw new IOException("GitHub API: "+api.getMessage()+"; release fallback: "+web.getMessage());}}
+ }
  void check(){
-  if(closed||busy.get())return;
-  io.execute(()->{try{emit("update",latest().toString());}catch(Exception e){emit("updateError",String.valueOf(e.getMessage()));}});
+  if(closed||!checking.compareAndSet(false,true))return;
+  io.execute(()->{try{emit("update",latestRelease().toString());}catch(Exception e){emit("updateError",String.valueOf(e.getMessage()));}finally{checking.set(false);}});
  }
  void install(){
   if(closed||!busy.compareAndSet(false,true))return;
@@ -59,7 +97,7 @@ final class AppUpdater {
   io.execute(()->{
    File tmp=null;
    try{
-    JSONObject r=latest();emit("update",r.toString());
+    JSONObject r=latestRelease();emit("update",r.toString());
     if(!r.getBoolean("available")){state("idle",0,"No update available");busy.set(false);return;}
     File dir=new File(a.getCacheDir(),"updates");if(!dir.exists()&&!dir.mkdirs())throw new IOException("Cannot create update directory");
     File apk=new File(dir,"DevHub.apk");tmp=new File(dir,"DevHub-staged.apk");
@@ -90,13 +128,13 @@ final class AppUpdater {
     break;
    }
    if(c==null)throw new IOException("Too many redirects");
-   long expected=r.getLong("size"),total=0;int last=-1;MessageDigest digest=MessageDigest.getInstance("SHA-256");
+   long expected=r.optLong("size",0),total=0;long length=c.getContentLengthLong();if(expected<=0&&length>0)expected=length;if(expected>LIMIT)throw new IOException("APK too large");int last=-1;MessageDigest digest=MessageDigest.getInstance("SHA-256");
    try(InputStream in=c.getInputStream();FileOutputStream out=new FileOutputStream(target)){
     byte[] buf=new byte[32768];int n;
-    while((n=in.read(buf))!=-1){if(closed||Thread.currentThread().isInterrupted())throw new IOException("Download cancelled");total+=n;if(total>expected||total>LIMIT)throw new IOException("Unexpected file size");out.write(buf,0,n);digest.update(buf,0,n);int pct=(int)(total*100/expected);if(pct/5!=last){last=pct/5;state("downloading",pct,"Downloading update…");}}
+    while((n=in.read(buf))!=-1){if(closed||Thread.currentThread().isInterrupted())throw new IOException("Download cancelled");total+=n;if((expected>0&&total>expected)||total>LIMIT)throw new IOException("Unexpected file size");out.write(buf,0,n);digest.update(buf,0,n);int pct=expected>0?(int)(total*100/expected):Math.min(95,(int)(total*100/LIMIT));if(pct/5!=last){last=pct/5;state("downloading",pct,"Downloading update…");}}
     out.getFD().sync();
    }
-   if(total!=expected||!hex(digest.digest()).equalsIgnoreCase(r.getString("digest")))throw new IOException("SHA-256 mismatch");
+   if(total<=0||(expected>0&&total!=expected)||!hex(digest.digest()).equalsIgnoreCase(r.getString("digest")))throw new IOException("SHA-256 mismatch");
   }finally{if(c!=null)c.disconnect();}
  }
  private static String hex(byte[] b){StringBuilder s=new StringBuilder();for(byte x:b)s.append(String.format(Locale.ROOT,"%02x",x&255));return s.toString();}

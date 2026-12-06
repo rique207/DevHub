@@ -12,7 +12,7 @@ public class AlertJob extends JobService {
   p.edit().putLong(key,max).apply();
  }
  private void updates()throws Exception{
-  if(!enabled())return;SharedPreferences p=getSharedPreferences("alerts",0);JSONObject release=Network.get("https://api.github.com/repos/"+BuildConfig.REPOSITORY+"/releases/latest");String tag=release.optString("tag_name");if(!tag.matches("build-[0-9]{1,9}"))return;int version=Integer.parseInt(tag.substring(6));if(version>BuildConfig.VERSION_CODE&&version>p.getInt("update_notified",0)){notifyAlert(45,"app_updates",txt("App updates","Atualizações"),txt("A new DevHub update is available.","Uma nova atualização do DevHub está disponível."));p.edit().putInt("update_notified",version).apply();}
+  if(!enabled())return;SharedPreferences p=getSharedPreferences("alerts",0);JSONObject release=AppUpdater.latestRelease();String tag=release.optString("tag");if(!tag.matches("build-[0-9]{1,9}"))return;int version=Integer.parseInt(tag.substring(6));if(version>BuildConfig.VERSION_CODE&&version>p.getInt("update_notified",0)){notifyAlert(45,"app_updates",txt("App updates","Atualizações"),txt("A new DevHub update is available.","Uma nova atualização do DevHub está disponível."));p.edit().putInt("update_notified",version).apply();}
  }
  private void activity()throws Exception{
   String account=account();if(account.isEmpty()||!enabled())return;SharedPreferences p=getSharedPreferences("alerts",0);String suffix=Integer.toHexString(account.toLowerCase(Locale.ROOT).hashCode()),key="activity_"+suffix;String previous=p.getString(key,"");
