@@ -11,8 +11,8 @@ function closeReader(){
 }
 function drawReader(){
  if(!readerState)return;let {x,k,loading,error}=readerState,d=readerCache.get(String(x.id)),blocks=d?.blocks||[],author=d?.author||x.author||'DevForum';
- let body=blocks.length?blocks.map(b=>b.type==='image'&&safeImage(b.url)&&b.url.startsWith('https://')?'<figure><img class="reader-media" loading="lazy" decoding="async" src="'+esc(b.url)+'" alt="'+esc(b.alt||'')+'"></figure>':b.type==='text'?'<p class="reader-text">'+esc(b.text)+'</p>':'').join(''):'';
- if(!body&&!loading)body='<p class="reader-text">'+esc(d?.text||x.excerpt||error||t('Source unavailable'))+'</p>';
+ let body=blocks.length?blocks.map(b=>b.type==='image'&&safeImage(b.url)&&b.url.startsWith('https://')?'<figure><img class="reader-media" loading="lazy" decoding="async" src="'+esc(b.url)+'" alt="'+esc(b.alt||'')+'"></figure>':b.type==='text'?'<p class="reader-text">'+esc(cleanDisplayText(b.text))+'</p>':'').join(''):'';
+ if(!body&&!loading)body='<p class="reader-text">'+esc(cleanDisplayText(d?.text||x.excerpt||error||t('Source unavailable')))+'</p>';
  if(loading)body=(x.excerpt?'<p class="reader-text">'+esc(x.excerpt)+'</p>':'')+'<div class="reader-skeleton"></div><p class="note">'+esc(t('Loading details…'))+'</p>';
  if(error)body+='<p class="note danger">'+esc(error)+'</p>';
  if(safeImage(x.image)&&x.image.startsWith('https://')&&!blocks.some(b=>b.url===x.image)&&!blocks.some(b=>b.type==='image'))body='<figure><img class="reader-media" src="'+esc(x.image)+'" alt=""></figure>'+body;
