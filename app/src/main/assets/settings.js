@@ -28,26 +28,29 @@ function cleanDisplayText(value){let text=String(value??'').replace(/&(?:amp;)?h
 function storyLabel(x,i){return String(x.title||'').replace(/^\s*\[(?:update|announcement|new)\]\s*/i,'').trim()||'Roblox '+(i+1)}
 // Extractive digest from the full article, not the truncated feed excerpt.
 function storySummary(value,title=''){
- let clean=cleanDisplayText(value).replace(/\r\n?/g,'\n').replace(/(?:^|\n)\s*\d{2,5}\s*[×x]\s*\d{2,5}\s*(?:\d+(?:\.\d+)?\s*(?:KB|MB|GB))?\s*(?=\n|$)/gi,'\n').trim();
+ const clean=cleanDisplayText(value).replace(/\r\n?/g,'\n').replace(/https?:\/\/\S+/gi,'').replace(/(?:^|\n)\s*\d{2,5}\s*[×x]\s*\d{2,5}\s*(?:\d+(?:\.\d+)?\s*(?:KB|MB|GB))?\s*(?=\n|$)/gi,'\n').trim();
  if(!clean)return [];
- let paras=clean.split(/\n\s*\n|\n(?=\s*[-•*]\s)/).map(s=>s.trim()).filter(Boolean);
- if(clean.length<=2600)return paras;
- const words=s=>(s.toLowerCase().match(/[\p{L}\p{N}]{4,}/gu)||[]),keys=new Set(words(title));
- let units=[];
- for(let p of paras){
-  if(/^(?:key takeaways|overview|introduction|summary|what'?s new|details|feedback|thank you|hello everyone|hi everyone)[:!\s]*$/i.test(p))continue;
-  let pieces=p.length>650?(typeof Intl.Segmenter==='function'?Array.from(new Intl.Segmenter('en',{granularity:'sentence'}).segment(p),x=>x.segment.trim()):p.match(/[^.!?]+(?:[.!?]+(?=\s|$)|$)/g)||[p]):[p];
-  for(let part of pieces){let t=part.trim();if(t.length<22||/^(?:https?:\/\/\S+|\d+ likes?)$/i.test(t))continue;
-   let score=words(t).filter(w=>keys.has(w)).length*2+(/\b(?:new|now|support|available|enable|update|change|improve|release|beta|feature|fix|limit|require|how to|can|will|must|performance|studio)\b/i.test(t)?3:0);
-   if(/^(?:thanks|thank you|let us know|please share|we appreciate)/i.test(t))score-=5;
-   units.push({t,score,i:units.length});
+ const units=[],keys=new Set((String(title).toLowerCase().match(/[\p{L}\p{N}]{4,}/gu)||[]));
+ const skip=/^(?:hello(?: everyone| developers| creators)?|hi(?: everyone| developers| creators)?|hey(?: everyone| developers| creators)?|thanks|thank you|key takeaways|overview|introduction|summary|what'?s new|details|feedback|let us know|please share)[!:. ,]*$/i;
+ for(const raw of clean.split(/\n+/)){
+  const line=raw.replace(/^\s*(?:[-•*]|\d+[.)])\s+/,'').replace(/\s+/g,' ').trim();
+  if(!line||skip.test(line)||/^(?:local |function |end$|--|[{}]|import |const )/.test(line))continue;
+  const sentences=typeof Intl.Segmenter==='function'?Array.from(new Intl.Segmenter(undefined,{granularity:'sentence'}).segment(line),x=>x.segment.trim()):line.match(/[^.!?]+(?:[.!?]+(?=\s|$)|$)/g)||[line];
+  for(let sentence of sentences){sentence=sentence.trim();if(sentence.length<22||skip.test(sentence))continue;
+   let score=(sentence.toLowerCase().match(/[\p{L}\p{N}]{4,}/gu)||[]).filter(w=>keys.has(w)).length*2+(/\b(?:new|now|support|available|enable|update|change|improve|release|beta|feature|fix|limit|require|will|must|performance|studio|deadline|effective)\b/i.test(sentence)?4:0);
+   if(/^(?:thanks|thank you|let us know|please share|we appreciate|welcome)/i.test(sentence))score-=8;
+   if(!units.some(u=>u.text===sentence))units.push({text:sentence,score,index:units.length});
   }
  }
- if(!units.length)return paras;
- let chosen=new Set([0]),size=units[0].t.length;
- // Keep the introduction, then the most relevant information in source order.
- for(let u of [...units].sort((a,b)=>b.score-a.score||a.i-b.i)){if(chosen.has(u.i))continue;if(chosen.size>=12)break;if(size+u.t.length>3200&&chosen.size>=3)continue;chosen.add(u.i);size+=u.t.length;}
- return units.filter(u=>chosen.has(u.i)).map(u=>u.t);
+ const clip=(s,n)=>{let chars=Array.from(s);if(chars.length<=n)return s;let cut=chars.slice(0,n-1).join('');let at=cut.lastIndexOf(' ');if(at>n*.65)cut=cut.slice(0,at);return cut.trimEnd()+'…'};
+ if(!units.length)return [clip(clean.replace(/\s+/g,' '),420)];
+ const selected=[],ranked=[...units].sort((a,b)=>b.score-a.score||a.index-b.index);
+ const intro=units.find(u=>u.score>=0&&u.text.length<=300);
+ if(intro)selected.push(intro);
+ let size=selected.reduce((sum,u)=>sum+u.text.length,0);
+ for(const u of ranked){if(selected.length>=3||selected.includes(u)||u.score<0)continue;if(size+u.text.length+1<=420){selected.push(u);size+=u.text.length+1}}
+ if(!selected.length)return [clip(ranked[0].text,420)];
+ return [clip(selected.sort((a,b)=>a.index-b.index).map(u=>u.text).join(' '),420)];
 }
 
 // Story labels remain localized without sending code through translation.

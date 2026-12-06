@@ -382,3 +382,16 @@ body.subpage .screen-heading{min-height:54px;margin-bottom:8px;padding:5px 0;bac
 .story-table th{background:var(--surface);font-weight:700;color:var(--accent)}
 .story-table tr:last-child>*{border-bottom:0}
 .story-dialog .story-text .story-more-note{color:var(--muted);font-size:12px}
+
+/* Compact stories: tap the left/right side, with a single full-article action. */
+.story-dialog .story-main{gap:12px;scrollbar-width:none;touch-action:pan-y}
+.story-dialog .story-main h1{font-size:clamp(21px,5.6vw,27px);line-height:1.24}
+.story-dialog .story-image{max-height:min(28vh,240px);object-fit:contain;flex-shrink:0}
+.story-dialog .story-mark{height:clamp(50px,13vh,92px)}
+.story-dialog .story-text{font-size:15px;line-height:1.62;gap:8px}
+.story-dialog .story-footer{padding:10px 0 max(2px,env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+.story-dialog .story-footer .primary{width:100%;flex:1;min-height:48px;font-size:14px;border-radius:12px}
+.story-dialog .dh-original-toggle{display:none!important}
+.story-dialog .story-progress span{background:var(--line)}
+.story-dialog .story-progress span.active,.story-dialog .story-progress .current i{background:var(--accent)}
+@media(max-height:600px){.story-dialog .story-image{max-height:21vh}.story-dialog .story-main{gap:8px}.story-dialog .story-text{font-size:14px}.story-dialog .story-mark{height:42px}}

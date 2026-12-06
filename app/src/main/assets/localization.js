@@ -116,7 +116,7 @@ function dhTranslateNode(el){
  dhRequest('auto',state.lang,state.original,false,value=>dhPaint(el,state,value,true));
 }
 function dhTranslationToggle(box){
- if(box.querySelector('.dh-original-toggle'))return;
+ if(box.closest('#storyDialog')||box.querySelector('.dh-original-toggle'))return;
  let b=document.createElement('button');b.type='button';b.className='dh-original-toggle';b.textContent=prefs.lang==='pt'?'Ver original':t('See original');b.title='Powered by Google Translate';
  b.onclick=()=>{
   let states=[...box.querySelectorAll(dhPostSelector)].map(el=>[el,dhNodes.get(el)]).filter(x=>x[1]?.translated!==null&&x[1]?.translated!==undefined);
