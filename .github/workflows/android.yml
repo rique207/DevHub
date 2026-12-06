@@ -44,12 +44,42 @@ jobs:
           test -n "$SIGNING_KEY" && test -n "$DEVHUB_STORE_PASSWORD" && test -n "$DEVHUB_KEY_ALIAS" && test -n "$DEVHUB_KEY_PASSWORD" || { echo "Missing required signing secrets"; exit 1; }
           printf '%s' "$SIGNING_KEY" | base64 --decode > "$RUNNER_TEMP/devhub.jks"
           echo "DEVHUB_KEYSTORE=$RUNNER_TEMP/devhub.jks" >> "$GITHUB_ENV"
+      - name: Package original Roblox website artwork
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import pathlib, urllib.request, struct, time
+          target = pathlib.Path('app/src/main/assets/icons/roblox-official.png')
+          for attempt in range(3):
+              try:
+                  with urllib.request.urlopen(urllib.request.Request('https://images.rbxcdn.com/905bd722ee0a6ceda3caacde54c0b081.png', headers={'User-Agent':'Mozilla/5.0'}), timeout=15) as response:
+                      data = response.read(131073)
+                  if len(data)>131072 or data[:8]!=b'\x89PNG\r\n\x1a\n' or struct.unpack('>II',data[16:24])!=(180,180):
+                      raise ValueError('Unexpected official icon format')
+                  target.write_bytes(data)
+                  print('Packaged original 180x180 Roblox image')
+                  break
+              except Exception as exc:
+                  print('Roblox artwork download:', exc)
+                  if attempt<2: time.sleep(2)
+          else:
+              print('::warning::Official artwork unavailable; app uses the original CDN URL with a text fallback.')
+          PY
       - name: Build and verify signed APK
         shell: bash
         run: |
           gradle --no-daemon :app:assembleRelease
           cp app/build/outputs/apk/release/app-release.apk DevHub.apk
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs DevHub.apk
+          python3 - <<'PY'
+          import zipfile
+          with zipfile.ZipFile('DevHub.apk') as apk:
+              for name in ["home","community","jobs","plan","profile","settings","bookmark","share","arrow","external","refresh","news","check","plus","close","search","heart","repost","hype","more","image","calc","back","messages","people","friends","translate","heart-filled","hype-filled"]:
+                  path = 'assets/icons/' + name + '.svg'
+                  data = apk.read(path)
+                  assert b'<svg' in data and b'</svg>' in data, path
+              print('Verified all 29 packaged SVG images')
+          PY
           sha256sum DevHub.apk > DevHub.apk.sha256
       - uses: actions/upload-artifact@v4
         with:
