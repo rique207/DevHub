@@ -3,3 +3,5 @@ const dhThemes={"dark":{"label":"Dark","bg":"#0c0d10","surface":"#14161b","elev"
 function themePalette(id){return dhThemes[id]||dhThemes.dark}
 function themeOptions(){return Object.entries(dhThemes).map(([id,p])=>option(id,t(p.label),prefs.theme)).join('')}
 function applyTheme(){if(!dhThemes[prefs.theme])prefs.theme='dark';document.body.dataset.theme=prefs.theme;document.documentElement.dataset.theme=prefs.theme;document.documentElement.dataset.scheme=themePalette(prefs.theme).light?'light':'dark'}
+
+function themePreview(id){let p=themePalette(id);return '<span class="theme-preview" aria-hidden="true" style="--preview-bg:'+p.bg+';--preview-surface:'+p.surface+';--preview-line:'+p.line+';--preview-accent:'+p.accent+'"><i></i><i></i><b></b></span>'}
