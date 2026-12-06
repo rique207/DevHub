@@ -1,6 +1,6 @@
 'use strict';
 // A known mandatory version remains required even if a later network check fails.
-let dhRequiredRelease=null,dhGateKey='',dhUpdatesReady=false;
+let dhRequiredRelease=null,dhGateKey='',dhUpdatesReady=false,dhLastCheck=0,dhRetryTimer=0,dhManualCheck=false;
 function dhValidUpdate(r){return !!r&&Number.isSafeInteger(Number(r.version))&&Number(r.version)>0&&r.tag==='build-'+Number(r.version)&&r.url==='https://github.com/'+cfg.repo+'/releases/download/'+r.tag+'/DevHub.apk'}
 function dhRequired(){return !!dhRequiredRelease&&Number(dhRequiredRelease.version)>Number(cfg.code)}
 function dhUpdateUrl(){return dhRequired()?'https://github.com/'+cfg.repo+'/releases/download/'+dhRequiredRelease.tag+'/DevHub.apk':'https://github.com/'+cfg.repo+'/releases/latest'}
@@ -38,8 +38,8 @@ function dhSyncUpdateGate(){
 function dhHandleUpdateEvent(e,s){
  if(!['update','updateError','updateProgress'].includes(e))return false;
  if(e==='updateProgress'){try{installState=JSON.parse(s);dhSyncUpdateGate();if(!dhRequired()&&(page==='settings'||!account))render();if(installState.state==='error'&&!dhRequired())toast(installState.message)}catch{}return true}
- if(e==='updateError'){updateErrorDetail=String(s||'Network error').slice(0,350);updateStatus='Update check failed';dhSyncUpdateGate();if(!dhRequired()&&(page==='settings'||!account))render();return true}
- try{let r=JSON.parse(s);if(!dhValidUpdate(r))throw Error('Invalid release information');updateErrorDetail='';updateInfo=r;updateStatus=Number(r.version)>Number(cfg.code)?'Update available':'No update available';if(Number(r.version)>Number(cfg.code)){dhRequiredRelease={version:Number(r.version),tag:r.tag,url:r.url};save('update.required',dhRequiredRelease)}else{dhRequiredRelease=null;save('update.required',null)}dhSyncUpdateGate();if(!dhRequired()&&(page==='settings'||!account))render()}catch(err){updateStatus='Update check failed';updateErrorDetail=String(err.message||err);dhSyncUpdateGate();if(!dhRequired()&&(page==='settings'||!account))render()}
+ if(e==='updateError'){if(dhManualCheck){dhManualCheck=false;toast('Update check failed')}updateErrorDetail=String(s||'Network error').slice(0,350);updateStatus='Update check failed';dhSyncUpdateGate();if(!dhRequired()&&(page==='settings'||!account))render();return true}
+ try{let r=JSON.parse(s);if(!dhValidUpdate(r))throw Error('Invalid release information');updateErrorDetail='';updateInfo=r;updateStatus=Number(r.version)>Number(cfg.code)?'Update available':'No update available';if(dhManualCheck){dhManualCheck=false;if(Number(r.version)<=Number(cfg.code))toast('No update available')}if(Number(r.version)>Number(cfg.code)){dhRequiredRelease={version:Number(r.version),tag:r.tag,url:r.url};save('update.required',dhRequiredRelease)}else{dhRequiredRelease=null;save('update.required',null)}dhSyncUpdateGate();if(!dhRequired()&&(page==='settings'||!account))render()}catch(err){updateStatus='Update check failed';updateErrorDetail=String(err.message||err);dhSyncUpdateGate();if(!dhRequired()&&(page==='settings'||!account))render()}
  return true;
 }
 function dhInitUpdates(){
@@ -50,5 +50,7 @@ function dhInitUpdates(){
  let observer=new MutationObserver(records=>{if(!dhRequired()||!dialog.open)return;for(let r of records){let other=r.target;if(other!==dialog&&other.tagName==='DIALOG'&&other.open&&!r.oldValue)other.close()}});
  observer.observe(document.body,{subtree:true,attributes:true,attributeFilter:['open'],attributeOldValue:true});
  dhUpdatesReady=true;
- window.dhUpdateResume=()=>{if(native&&!installBusy())native.update()};
+ window.dhUpdateResume=()=>{if(native&&!installBusy()){dhLastCheck=Date.now();native.update()}};
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-dhLastCheck>15000)window.dhUpdateResume()});
+ dhRetryTimer=setInterval(()=>{if(!document.hidden&&native&&!installBusy()&&Date.now()-dhLastCheck>55000)window.dhUpdateResume()},15000);
 }

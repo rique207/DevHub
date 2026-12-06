@@ -32,8 +32,11 @@ final class AppUpdater {
  private void state(String name,int progress,String message,long downloaded,long total){
   try{emit("updateProgress",new JSONObject().put("state",name).put("percent",progress).put("message",message).put("downloaded",downloaded).put("total",total).toString());}catch(Exception ignored){}
  }
+ private static String fresh(){return "_dh="+System.currentTimeMillis();}
  private static JSONObject latestApi()throws Exception{
-  JSONObject r=Network.get("https://api.github.com/repos/"+BuildConfig.REPOSITORY+"/releases/latest");
+  return parseRelease(Network.get("https://api.github.com/repos/"+BuildConfig.REPOSITORY+"/releases/latest?"+fresh()));
+ }
+ private static JSONObject parseRelease(JSONObject r)throws Exception{
   if(r.optBoolean("draft")||r.optBoolean("prerelease"))throw new IOException("Not a stable release");
   String tag=r.getString("tag_name");
   if(!tag.matches("build-[0-9]{1,9}"))throw new IOException("Invalid release version");
@@ -45,8 +48,9 @@ final class AppUpdater {
    if(!"DevHub.apk".equals(x.optString("name")))continue;
    String url=x.optString("browser_download_url"),hash=x.optString("digest");
    long size=x.optLong("size",0);
-   if(!expected.equals(url)||!hash.matches("sha256:[a-fA-F0-9]{64}")||size<=0||size>LIMIT)throw new IOException("Release integrity information unavailable");
-   return new JSONObject().put("available",version>BuildConfig.VERSION_CODE).put("tag",tag).put("version",version).put("url",url).put("digest",hash.substring(7)).put("size",size);
+   if(!expected.equals(url)||size<=0||size>LIMIT)throw new IOException("Release integrity information unavailable");
+   String digest=hash.matches("sha256:[a-fA-F0-9]{64}")?hash.substring(7):version>BuildConfig.VERSION_CODE?checksum(tag):"";
+   return new JSONObject().put("available",version>BuildConfig.VERSION_CODE).put("tag",tag).put("version",version).put("url",url).put("digest",digest).put("size",size);
   }
   throw new IOException("No signed APK in latest release");
  }
@@ -74,19 +78,46 @@ final class AppUpdater {
   throw new IOException("Too many checksum redirects");
  }
  private static JSONObject latestWeb()throws Exception{
-  URL origin=new URL(releaseRoot()+"/latest");HttpURLConnection c=connect(origin);String tag;
+  URL origin=new URL(releaseRoot()+"/latest?"+fresh());HttpURLConnection c=connect(origin);String tag;
   try{
    int status=c.getResponseCode();if(!redirect(status))throw new IOException("Release page HTTP "+status);
    String next=c.getHeaderField("Location");if(next==null)throw new IOException("Missing release redirect");URL destination=new URL(origin,next);
    String prefix="/"+BuildConfig.REPOSITORY+"/releases/tag/";
-   if(!trusted(destination)||!"github.com".equalsIgnoreCase(destination.getHost())||!destination.getPath().startsWith(prefix)||destination.getQuery()!=null||destination.getRef()!=null)throw new IOException("Unexpected release redirect");
+   if(!trusted(destination)||!"github.com".equalsIgnoreCase(destination.getHost())||!destination.getPath().startsWith(prefix)||destination.getRef()!=null)throw new IOException("Unexpected release redirect");
    tag=destination.getPath().substring(prefix.length());if(!tag.matches("build-[0-9]{1,9}"))throw new IOException("Invalid release version");
   }finally{c.disconnect();}
   int version=Integer.parseInt(tag.substring(6));boolean available=version>BuildConfig.VERSION_CODE;
   return new JSONObject().put("available",available).put("tag",tag).put("version",version).put("url",releaseRoot()+"/download/"+tag+"/DevHub.apk").put("digest",available?checksum(tag):"").put("size",0);
  }
+ // Query the independent GitHub endpoints in parallel; a stale "latest" result
+ // cannot suppress a newer verified version from another endpoint.
+ private static JSONObject latestList()throws Exception{
+  URL url=new URL("https://api.github.com/repos/"+BuildConfig.REPOSITORY+"/releases?per_page=8&"+fresh());
+  HttpURLConnection c=(HttpURLConnection)url.openConnection();c.setConnectTimeout(8000);c.setReadTimeout(8000);c.setUseCaches(false);c.setRequestProperty("Cache-Control","no-cache, no-store");c.setRequestProperty("Accept","application/vnd.github+json");c.setRequestProperty("User-Agent","DevHub Android updater");
+  try{
+   if(c.getResponseCode()!=200)throw new IOException("Release list HTTP "+c.getResponseCode());
+   try(InputStream in=c.getInputStream();ByteArrayOutputStream out=new ByteArrayOutputStream()){
+    byte[] b=new byte[4096];int n;while((n=in.read(b))!=-1){if(out.size()+n>1000000)throw new IOException("Release list too large");out.write(b,0,n);}
+    JSONArray rows=new JSONArray(out.toString("UTF-8"));JSONObject best=null;
+    for(int i=0;i<rows.length();i++){try{JSONObject candidate=parseRelease(rows.getJSONObject(i));if(best==null||candidate.getInt("version")>best.getInt("version"))best=candidate;}catch(Exception ignored){}}
+    if(best==null)throw new IOException("No verified release in list");return best;
+   }
+  }finally{c.disconnect();}
+ }
  static JSONObject latestRelease()throws Exception{
-  try{return latestApi();}catch(Exception api){try{return latestWeb();}catch(Exception web){throw new IOException("GitHub API: "+api.getMessage()+"; release fallback: "+web.getMessage());}}
+  ExecutorService pool=Executors.newFixedThreadPool(3);
+  CompletionService<JSONObject> results=new ExecutorCompletionService<>(pool);
+  results.submit(()->latestApi().put("source","release API"));
+  results.submit(()->latestWeb().put("source","release redirect"));
+  results.submit(()->latestList().put("source","release list"));
+  JSONObject best=null;StringBuilder errors=new StringBuilder();long deadline=System.nanoTime()+TimeUnit.SECONDS.toNanos(18);
+  try{
+   for(int i=0;i<3;i++){long left=deadline-System.nanoTime();if(left<=0)break;Future<JSONObject> next=results.poll(left,TimeUnit.NANOSECONDS);if(next==null)break;
+    try{JSONObject r=next.get();if(best==null||r.getInt("version")>best.getInt("version"))best=r;}catch(ExecutionException e){if(errors.length()>0)errors.append("; ");errors.append(e.getCause()==null?e.getMessage():e.getCause().getMessage());}
+   }
+   if(best!=null)return best;
+   throw new IOException("Update sources unavailable: "+errors);
+  }finally{pool.shutdownNow();}
  }
  void check(){
   if(closed||busy.get()||!checking.compareAndSet(false,true))return;
