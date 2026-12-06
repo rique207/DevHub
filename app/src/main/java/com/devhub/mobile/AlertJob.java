@@ -1,7 +1,9 @@
 package com.devhub.mobile;
 import android.app.*;import android.app.job.*;import android.content.*;import android.os.*;import org.json.*;import java.util.Locale;
 public class AlertJob extends JobService {
- volatile Thread worker;
+ private static final java.util.concurrent.atomic.AtomicBoolean RUNNING=new java.util.concurrent.atomic.AtomicBoolean(false);
+ private final java.util.concurrent.ConcurrentHashMap<Integer,Thread> workers=new java.util.concurrent.ConcurrentHashMap<>();
+ static void requestSoon(Context c){SharedPreferences p=c.getSharedPreferences("alerts",0);if(!p.getBoolean("enabled",false)||System.currentTimeMillis()-p.getLong("last_started",0)<120000)return;JobScheduler j=c.getSystemService(JobScheduler.class);if(j!=null&&j.getPendingJob(48)==null)j.schedule(new JobInfo.Builder(48,new ComponentName(c,AlertJob.class)).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setOverrideDeadline(0).build());}
  private boolean enabled(){return !Thread.currentThread().isInterrupted()&&getSharedPreferences("alerts",0).getBoolean("enabled",false);}
  private String account(){SharedPreferences p=getSharedPreferences("drive_backup",0);return p.getBoolean("verified",false)?p.getString("account",""):"";}
  private String txt(String en,String pt){return Locale.getDefault().getLanguage().equals("pt")?pt:en;}
@@ -22,6 +24,6 @@ public class AlertJob extends JobService {
   if(!previous.isEmpty()){if(jobs>0)notifyAlert(47,"devhub_jobs",txt("DevHub recruitment","Recrutamentos DevHub"),jobs+" "+txt("new recruitment listings","novos recrutamentos"));if(posts>0)notifyAlert(43,"followed_posts",txt("Followed posts","Publicações de quem segues"),posts+" "+txt("new portfolios from developers you follow","novos portfólios de developers que segues"));if(reviews>0)notifyAlert(44,"reviews",txt("Profile reviews","Avaliações do perfil"),reviews+" "+txt("new reviews on your profile","novas avaliações no teu perfil"));}
   String measured=result.optString("measured_at","");if(!measured.isEmpty())p.edit().putString(key,measured).apply();
  }
- @Override public boolean onStartJob(JobParameters params){worker=new Thread(()->{try{if(enabled()&&!account().isEmpty()){try{topics("jobs",42,"jobs","new job listings","novas oportunidades");}catch(Exception ignored){}try{topics("news",46,"roblox_news","new Roblox updates","novidades do Roblox");}catch(Exception ignored){}try{activity();}catch(Exception ignored){}try{updates();}catch(Exception ignored){}}}finally{jobFinished(params,false);}},"DevHub-alerts");worker.start();return true;}
- @Override public boolean onStopJob(JobParameters p){if(worker!=null)worker.interrupt();return true;}
+ @Override public boolean onStartJob(JobParameters params){if(!RUNNING.compareAndSet(false,true))return false;getSharedPreferences("alerts",0).edit().putLong("last_started",System.currentTimeMillis()).apply();Thread worker=new Thread(()->{try{if(enabled()&&!account().isEmpty()){try{topics("jobs",42,"jobs","new job listings","novas oportunidades");}catch(Exception ignored){}try{topics("news",46,"roblox_news","new Roblox updates","novidades do Roblox");}catch(Exception ignored){}try{activity();}catch(Exception ignored){}try{updates();}catch(Exception ignored){}}}finally{workers.remove(params.getJobId());RUNNING.set(false);jobFinished(params,false);}},"DevHub-alerts");workers.put(params.getJobId(),worker);worker.start();return true;}
+ @Override public boolean onStopJob(JobParameters p){Thread worker=workers.get(p.getJobId());if(worker!=null)worker.interrupt();return true;}
 }
