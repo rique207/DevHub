@@ -96,8 +96,8 @@ final class CommunityClient {
  void signOut(){store.edit().clear().apply();io.execute(()->{try{if(!access.isEmpty())http("POST","/auth/v1/logout?scope=local","{}",access,null);}catch(Exception ignored){}clearMemory();});}
  private static boolean uuid(String v){return v!=null&&v.matches("[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}");}
  private static boolean safePath(String path){return path!=null&&path.length()<4000&&!path.contains("\\")&&!path.contains("#")&&!path.contains("\n")&&!path.contains("\r")&&
- (path.matches("^/rest/v1/community_(profiles|posts|reactions|friends|messages|blocks|reports|moderation_log)(\\?[^#]*)?$")||
- path.matches("^/rest/v1/rpc/community_(feed|accept_friend|moderate|is_staff)(\\?[^#]*)?$")||
+ (path.matches("^/rest/v1/community_(profiles|posts|reactions|friends|messages|blocks|reports|moderation_log|comments|reviews)(\\?[^#]*)?$")||
+ path.matches("^/rest/v1/rpc/community_(feed|accept_friend|moderate|is_staff|post_cards|review_summary|admin_metrics)(\\?[^#]*)?$")||
  path.matches("^/storage/v1/object/sign/community-media/[a-f0-9-]{36}/[a-f0-9-]{36}\\.(webp|jpg|png|gif)$"));}
  void request(String id,String method,String path,String body){
   if(!configured()||id==null||!id.matches("[0-9]{1,12}")||!safePath(path)||!Arrays.asList("GET","POST","PATCH","DELETE").contains(method)||body==null||body.length()>24000)return;
