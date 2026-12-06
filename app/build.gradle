@@ -4,7 +4,7 @@ def versionCodeValue = Integer.parseInt(System.getenv('DEVHUB_VERSION_CODE') ?: 
 def versionNameValue = System.getenv('DEVHUB_VERSION_NAME') ?: '1.0.0'
 def repoValue = System.getenv('GITHUB_REPOSITORY') ?: 'rique207/DevHub'
 def rbClient = System.getenv("DEVHUB_ROBLOX_CLIENT_ID") ?: "7219102213554321411"
-def googleClient = System.getenv("DEVHUB_GOOGLE_WEB_CLIENT_ID") ?: ""
+def googleClient = System.getenv("DEVHUB_GOOGLE_WEB_CLIENT_ID") ?: "666094610323-e010j8eg6mjbn85q4ha4fc2prbkfttdj.apps.googleusercontent.com"
 if (rbClient && !(rbClient ==~ /[0-9]{6,40}/)) throw new GradleException("Invalid Roblox client ID")
 if (googleClient && !(googleClient ==~ /[A-Za-z0-9.-]+\.apps\.googleusercontent\.com/)) throw new GradleException("Invalid Google web client ID")
 def sbUrl = System.getenv("DEVHUB_SUPABASE_URL") ?: "https://wiezmxcpdjumccchkegi.supabase.co"
