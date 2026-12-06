@@ -1,0 +1,7 @@
+package com.devhub.mobile;
+import android.app.*;import android.app.job.*;import android.content.*;import android.os.*;import org.json.*;
+public class AlertJob extends JobService {
+ volatile Thread worker;
+ @Override public boolean onStartJob(JobParameters params){worker=new Thread(()->{boolean retry=false;try{var p=getSharedPreferences("alerts",0);if(p.getBoolean("enabled",false)){JSONArray a=Network.topics("jobs");long last=p.getLong("last",0),max=last;int count=0;for(int i=0;i<a.length();i++){long id=a.getJSONObject(i).getLong("id");if(id>last)count++;max=Math.max(max,id);}if(last>0&&count>0){NotificationManager nm=getSystemService(NotificationManager.class);if(Build.VERSION.SDK_INT>=26)nm.createNotificationChannel(new NotificationChannel("jobs","New commissions",NotificationManager.IMPORTANCE_DEFAULT));Notification.Builder b=Build.VERSION.SDK_INT>=26?new Notification.Builder(this,"jobs"):new Notification.Builder(this);PendingIntent pi=PendingIntent.getActivity(this,0,new Intent(this,MainActivity.class),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);nm.notify(42,b.setSmallIcon(R.drawable.logo).setContentTitle("DevHub").setContentText(count+" new job listings on DevForum").setContentIntent(pi).setAutoCancel(true).build());}p.edit().putLong("last",max).apply();}}catch(Exception e){retry=true;}finally{jobFinished(params,retry);}});worker.start();return true;}
+ @Override public boolean onStopJob(JobParameters p){if(worker!=null)worker.interrupt();return true;}
+}
