@@ -8,8 +8,22 @@ final class Network {
   HttpURLConnection c=(HttpURLConnection)new URL(address).openConnection(); c.setConnectTimeout(12000);c.setReadTimeout(12000);c.setRequestProperty("Accept","application/json");if(address.startsWith("https://api.github.com/")){c.setUseCaches(false);c.setRequestProperty("Cache-Control","no-cache");}c.setRequestProperty("User-Agent","DevHub/1.0 (Android; public feed reader)");
   try {if(c.getResponseCode()!=200)throw new IOException("HTTP "+c.getResponseCode());try(InputStream in=c.getInputStream(); ByteArrayOutputStream out=new ByteArrayOutputStream()){byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1){if(out.size()+n>4000000)throw new IOException("Response too large");out.write(b,0,n);}return new JSONObject(out.toString("UTF-8"));}}finally{c.disconnect();}
  }
- static JSONArray topics(String kind)throws Exception{
-  JSONObject root=get(endpoint(kind));JSONArray list=root.getJSONObject("topic_list").getJSONArray("topics"),out=new JSONArray();JSONObject users=new JSONObject();JSONArray u=root.optJSONArray("users");if(u!=null)for(int i=0;i<u.length();i++){JSONObject p=u.getJSONObject(i);users.put(p.optString("id"),p);}
+ static JSONArray topics(String kind)throws Exception{return topicsFrom(get(endpoint(kind)));}
+ static JSONObject portfolioPage(int page)throws Exception{
+  if(page<0||page>100000)throw new IOException("Invalid forum page");
+  JSONObject root=get(endpoint("portfolio")+(page==0?"":"?page="+page));
+  JSONObject topicList=root.getJSONObject("topic_list");JSONArray raw=topicList.getJSONArray("topics");
+  String more=topicList.optString("more_topics_url","");int next=-1;
+  if(raw.length()>0&&!more.isEmpty()&&!"null".equals(more)){
+   java.util.regex.Matcher match=java.util.regex.Pattern.compile("(?:[?&])page=([0-9]+)(?:&|$)").matcher(more);
+   if(match.find()){try{int value=Integer.parseInt(match.group(1));if(value>page&&value<=100000)next=value;}catch(NumberFormatException ignored){}}
+   else next=page+1;
+  }
+  String fingerprint=raw.length()==0?"":raw.getJSONObject(0).optString("id")+":"+raw.getJSONObject(raw.length()-1).optString("id")+":"+raw.length();
+  return new JSONObject().put("page",page).put("next",next).put("fingerprint",fingerprint).put("items",topicsFrom(root));
+ }
+ static JSONArray topicsFrom(JSONObject root)throws Exception{
+  JSONArray list=root.getJSONObject("topic_list").getJSONArray("topics"),out=new JSONArray();JSONObject users=new JSONObject();JSONArray u=root.optJSONArray("users");if(u!=null)for(int i=0;i<u.length();i++){JSONObject p=u.getJSONObject(i);users.put(p.optString("id"),p);}
   for(int i=0;i<list.length();i++){JSONObject t=list.getJSONObject(i);if(t.optBoolean("pinned")||t.optBoolean("closed")||t.optBoolean("archived"))continue;JSONObject x=new JSONObject();x.put("id",t.getLong("id"));x.put("title",t.optString("title"));x.put("date",t.optString("created_at"));x.put("tags",t.optJSONArray("tags"));x.put("excerpt",t.optString("excerpt"));String img=t.optString("image_url", "");if(img.startsWith("https://"))x.put("image",img);else if(img.startsWith("//"))x.put("image","https:"+img);JSONArray posters=t.optJSONArray("posters");if(posters!=null&&posters.length()>0){JSONObject author=null;for(int j=0;j<posters.length();j++){JSONObject poster=posters.getJSONObject(j);if(j==0||poster.optString("description").toLowerCase(java.util.Locale.ROOT).contains("original poster"))author=users.optJSONObject(poster.optString("user_id"));if(poster.optString("description").toLowerCase(java.util.Locale.ROOT).contains("original poster"))break;}if(author!=null){x.put("author",author.optString("username","DevForum"));String av=author.optString("avatar_template","").replace("{size}","96");if(av.startsWith("//"))av="https:"+av;else if(av.startsWith("/"))av=FORUM+av;if(av.startsWith("https://"))x.put("avatar",av);}}x.put("url",FORUM+"/t/"+t.optLong("id"));out.put(x);}
   return out;
  }

@@ -59,6 +59,7 @@ case "ice": color=Color.parseColor("#eef6fc"); light=true; break; default:theme=
   @JavascriptInterface public void restore(){runOnUiThread(()->{try{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("application/json");startActivityForResult(i,79);}catch(Exception e){send("backupError","Could not open file picker");}});}
   @JavascriptInterface public void browse(String url){runOnUiThread(()->open(url));}
   @JavascriptInterface public void feed(String kind){if(!kind.equals("jobs")&&!kind.equals("portfolio")&&!kind.equals("news"))return;pool.execute(()->{try{JSONArray a=Network.topics(kind);send(kind,a.toString());}catch(Exception e){send(kind+"Error",e.getMessage());}});}
+  @JavascriptInterface public void portfolioPage(String request,int page){if(request==null||!request.matches("[0-9]{1,12}")||page<0||page>100000)return;pool.execute(()->{try{send("portfolioPage",Network.portfolioPage(page).put("request",request).toString());}catch(Exception e){try{send("portfolioPageError",new JSONObject().put("request",request).put("page",page).put("message",String.valueOf(e.getMessage())).toString());}catch(Exception ignored){}}});}
   @JavascriptInterface public void detail(String id){pool.execute(()->{try{long n=Long.parseLong(id);send("detail",Network.detail(n).put("id",n).toString());}catch(Exception e){send("detailError",String.valueOf(e.getMessage()));}});}
   @JavascriptInterface public void update(){updater.check();}
   @JavascriptInterface public void installUpdate(){runOnUiThread(()->updater.install());}
