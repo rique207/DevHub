@@ -44,7 +44,7 @@ public final class ReminderReceiver extends BroadcastReceiver {
  private static void notifyOne(Context c,String key,String title,String due,int days,boolean pt){
   NotificationManager nm=c.getSystemService(NotificationManager.class);String channel="calendar_reminders";
   if(Build.VERSION.SDK_INT>=26)nm.createNotificationChannel(new NotificationChannel(channel,pt?"Lembretes do calendário":"Calendar reminders",NotificationManager.IMPORTANCE_HIGH));
-  int id=key.hashCode()&0x7fffffff;String msg=days==0?(pt?"Prazo hoje":"Deadline today"):(pt?"Prazo em ":"Deadline in ")+days+(pt?" dia(s)":" day(s)");msg+=" · "+due;
+  int id=key.hashCode()&0x7fffffff;String msg=days==0?(pt?"Prazo hoje":"Deadline today"):(pt?"Prazo em ":"Deadline in ")+days+(pt?" dia(s)":" day(s)");String shown=due;if(pt&&due.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}"))shown=due.substring(8,10)+"/"+due.substring(5,7)+"/"+due.substring(0,4);msg+=" · "+shown;
   PendingIntent open=PendingIntent.getActivity(c,id,new Intent(c,MainActivity.class).setAction("com.devhub.mobile.OPEN_CALENDAR"),PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
   Notification.Builder b=Build.VERSION.SDK_INT>=26?new Notification.Builder(c,channel):new Notification.Builder(c);
   nm.notify("calendar",id,b.setSmallIcon(R.drawable.logo).setContentTitle(title.isEmpty()?"DevHub":title).setContentText(msg).setStyle(new Notification.BigTextStyle().bigText(msg)).setContentIntent(open).setAutoCancel(true).setVisibility(Notification.VISIBILITY_PRIVATE).build());
