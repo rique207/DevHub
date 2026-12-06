@@ -1,0 +1,145 @@
+package com.devhub.mobile;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.content.pm.Signature;
+import android.net.Uri;
+import android.os.Build;
+import android.provider.Settings;
+import androidx.core.content.FileProvider;
+import org.json.*;
+import java.io.*;
+import java.net.*;
+import java.security.MessageDigest;
+import java.util.*;
+import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+/** Only downloads official releases of this package; Android retains final install approval. */
+final class AppUpdater {
+ private static final int PERMISSION=201, INSTALL=202;
+ private static final long LIMIT=100L*1024*1024;
+ private final MainActivity a;
+ private final ExecutorService io=Executors.newSingleThreadExecutor();
+ private final AtomicBoolean busy=new AtomicBoolean();
+ private volatile boolean closed=false;
+ private File ready;
+ AppUpdater(MainActivity a){this.a=a;}
+ private void emit(String event,String data){if(!closed)a.send(event,data);}
+ private void state(String name,int progress,String message){
+  try{emit("updateProgress",new JSONObject().put("state",name).put("percent",progress).put("message",message).toString());}catch(Exception ignored){}
+ }
+ private JSONObject latest()throws Exception{
+  JSONObject r=Network.get("https://api.github.com/repos/"+BuildConfig.REPOSITORY+"/releases/latest");
+  if(r.optBoolean("draft")||r.optBoolean("prerelease"))throw new IOException("Not a stable release");
+  String tag=r.getString("tag_name");
+  if(!tag.matches("build-[0-9]{1,9}"))throw new IOException("Invalid release version");
+  int version=Integer.parseInt(tag.substring(6));
+  String expected="https://github.com/"+BuildConfig.REPOSITORY+"/releases/download/"+tag+"/DevHub.apk";
+  JSONArray assets=r.getJSONArray("assets");
+  for(int i=0;i<assets.length();i++){
+   JSONObject x=assets.getJSONObject(i);
+   if(!"DevHub.apk".equals(x.optString("name")))continue;
+   String url=x.optString("browser_download_url"),hash=x.optString("digest");
+   long size=x.optLong("size",0);
+   if(!expected.equals(url)||!hash.matches("sha256:[a-fA-F0-9]{64}")||size<=0||size>LIMIT)throw new IOException("Release integrity information unavailable");
+   return new JSONObject().put("available",version>BuildConfig.VERSION_CODE).put("tag",tag).put("version",version).put("url",url).put("digest",hash.substring(7)).put("size",size);
+  }
+  throw new IOException("No signed APK in latest release");
+ }
+ void check(){
+  if(closed||busy.get())return;
+  io.execute(()->{try{emit("update",latest().toString());}catch(Exception e){emit("updateError",String.valueOf(e.getMessage()));}});
+ }
+ void install(){
+  if(closed||!busy.compareAndSet(false,true))return;
+  state("downloading",0,"Downloading update…");
+  io.execute(()->{
+   File tmp=null;
+   try{
+    JSONObject r=latest();emit("update",r.toString());
+    if(!r.getBoolean("available")){state("idle",0,"No update available");busy.set(false);return;}
+    File dir=new File(a.getCacheDir(),"updates");if(!dir.exists()&&!dir.mkdirs())throw new IOException("Cannot create update directory");
+    File apk=new File(dir,"DevHub.apk");tmp=new File(dir,"DevHub.part");
+    if(tmp.exists())tmp.delete();
+    download(r,tmp);
+    state("verifying",100,"Verifying update…");
+    verify(tmp,r.getInt("version"));
+    if(apk.exists()&&!apk.delete())throw new IOException("Cannot replace old download");
+    if(!tmp.renameTo(apk))throw new IOException("Cannot prepare APK");
+    a.runOnUiThread(()->{if(closed)return;ready=apk;askInstall();});
+   }catch(Exception e){if(tmp!=null)tmp.delete();busy.set(false);state("error",0,"Update failed: "+e.getMessage());}
+  });
+ }
+ private static boolean trusted(URL u){
+  String h=u.getHost().toLowerCase(Locale.ROOT);
+  return "https".equals(u.getProtocol())&&u.getUserInfo()==null&&(u.getPort()==-1||u.getPort()==443)&&
+   (h.equals("github.com")||h.equals("release-assets.githubusercontent.com")||h.equals("objects.githubusercontent.com")||h.equals("github-releases.githubusercontent.com"));
+ }
+ private void download(JSONObject r,File target)throws Exception{
+  URL url=new URL(r.getString("url"));HttpURLConnection c=null;
+  try{
+   for(int redirects=0;redirects<6;redirects++){
+    if(!trusted(url))throw new IOException("Untrusted download host");
+    c=(HttpURLConnection)url.openConnection();c.setInstanceFollowRedirects(false);c.setConnectTimeout(15000);c.setReadTimeout(30000);c.setRequestProperty("User-Agent","DevHub Android updater");c.setRequestProperty("Accept-Encoding","identity");
+    int status=c.getResponseCode();
+    if(status==301||status==302||status==303||status==307||status==308){String next=c.getHeaderField("Location");c.disconnect();c=null;if(next==null)throw new IOException("Invalid redirect");url=new URL(url,next);continue;}
+    if(status!=200)throw new IOException("Download HTTP "+status);
+    break;
+   }
+   if(c==null)throw new IOException("Too many redirects");
+   long expected=r.getLong("size"),total=0;int last=-1;MessageDigest digest=MessageDigest.getInstance("SHA-256");
+   try(InputStream in=c.getInputStream();FileOutputStream out=new FileOutputStream(target)){
+    byte[] buf=new byte[32768];int n;
+    while((n=in.read(buf))!=-1){if(closed||Thread.currentThread().isInterrupted())throw new IOException("Download cancelled");total+=n;if(total>expected||total>LIMIT)throw new IOException("Unexpected file size");out.write(buf,0,n);digest.update(buf,0,n);int pct=(int)(total*100/expected);if(pct/5!=last){last=pct/5;state("downloading",pct,"Downloading update…");}}
+    out.getFD().sync();
+   }
+   if(total!=expected||!hex(digest.digest()).equalsIgnoreCase(r.getString("digest")))throw new IOException("SHA-256 mismatch");
+  }finally{if(c!=null)c.disconnect();}
+ }
+ private static String hex(byte[] b){StringBuilder s=new StringBuilder();for(byte x:b)s.append(String.format(Locale.ROOT,"%02x",x&255));return s.toString();}
+ private static Set<String> signers(PackageInfo p)throws Exception{
+  Signature[] s=Build.VERSION.SDK_INT>=28?(p.signingInfo==null?null:p.signingInfo.getApkContentsSigners()):p.signatures;
+  if(s==null||s.length==0)throw new IOException("No signing certificate");
+  Set<String> out=new HashSet<>();for(Signature x:s)out.add(hex(MessageDigest.getInstance("SHA-256").digest(x.toByteArray())));return out;
+ }
+ private void verify(File file,int version)throws Exception{
+  PackageManager pm=a.getPackageManager();
+  int flags=Build.VERSION.SDK_INT>=28?PackageManager.GET_SIGNING_CERTIFICATES:PackageManager.GET_SIGNATURES;
+  PackageInfo archive=pm.getPackageArchiveInfo(file.getAbsolutePath(),flags),installed=pm.getPackageInfo(a.getPackageName(),flags);
+  if(archive==null||!a.getPackageName().equals(archive.packageName))throw new IOException("Wrong APK package");
+  long code=Build.VERSION.SDK_INT>=28?archive.getLongVersionCode():archive.versionCode;
+  if(code!=version||code<=BuildConfig.VERSION_CODE)throw new IOException("Incorrect APK version");
+  if(!signers(archive).equals(signers(installed)))throw new IOException("APK signing certificate mismatch");
+ }
+ private void askInstall(){
+  if(closed||ready==null)return;
+  try{
+   if(Build.VERSION.SDK_INT>=26&&!a.getPackageManager().canRequestPackageInstalls()){
+    state("permission",100,"Allow DevHub to install updates in Android settings.");
+    a.startActivityForResult(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+a.getPackageName())),PERMISSION);return;
+   }
+   Uri uri=FileProvider.getUriForFile(a,a.getPackageName()+".updates",ready);
+   Intent i=new Intent(Intent.ACTION_INSTALL_PACKAGE);i.setData(uri);i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);i.putExtra(Intent.EXTRA_RETURN_RESULT,true);
+   state("installing",100,"Confirm the Android installation.");
+   a.startActivityForResult(i,INSTALL);
+  }catch(Exception e){busy.set(false);state("error",0,"Could not open installer: "+e.getMessage());}
+ }
+ boolean result(int request,int result){
+  if(request==PERMISSION){
+   if(Build.VERSION.SDK_INT<26||a.getPackageManager().canRequestPackageInstalls()){askInstall();}
+   else{busy.set(false);state("error",0,"Installation permission not granted. Tap Update now to try again.");}
+   return true;
+  }
+  if(request==INSTALL){
+   busy.set(false);
+   if(result!=Activity.RESULT_OK)state("idle",0,"Installation cancelled or not completed.");
+   else state("idle",100,"Installation completed.");
+   return true;
+  }
+  return false;
+ }
+ void close(){closed=true;io.shutdownNow();}
+}
