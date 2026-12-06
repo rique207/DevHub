@@ -6,7 +6,7 @@ function settingsTranslations(){Object.assign(pt,{
 function modernSettings(){
  const email=cloudAccount(),r=profile.roblox,p=cmReady()?cm.profile:null;
  const chevron=()=>'<span class="settings-chevron" aria-hidden="true">'+uiIcon('chevron-right')+'</span>';
- const glyph=k=>'<span class="settings-symbol">'+uiIcon(k)+'</span>';
+ const glyph=k=>'<span class="settings-symbol">'+(k==='discord'?marketIcon('discord'):uiIcon(k))+'</span>';
  const desc=(title,sub='')=>'<span class="settings-description"><b>'+esc(t(title))+'</b>'+(sub?'<small>'+esc(t(sub))+'</small>':'')+'</span>';
  const group=(title,body)=>'<section class="settings-group"><h2>'+esc(t(title))+'</h2><div class="settings-list">'+body+'</div></section>';
  const line=(k,title,sub,action,attrs='',cls='')=>'<button type="button" class="settings-row '+cls+'" data-action="'+action+'" '+attrs+'>'+glyph(k)+desc(title,sub)+chevron()+'</button>';
@@ -17,7 +17,7 @@ function modernSettings(){
  let profileState=p?'Manage your public profile':!cmEnabled()?'Community not configured':cm.state==='loading'?'Checking connection…':cm.state==='banned'?'Account suspended':'Connect community';
  const advanced='<details class="settings-advanced" '+(settingsAdvanced?'open':'')+'><summary>'+glyph('hard-drive')+desc('Advanced backup options')+chevron()+'</summary><div class="settings-advanced-body">'+line('download','Export backup file','Save a copy to your device','backup')+line('upload','Import backup file','Restore from a saved file','restore')+line('cloud','Replace cloud backup','Overwrite your cloud copy with this device’s data','cloudForce','','settings-warning')+'</div></details>';
  return '<div class="settings-page settings-v2"><div class="settings-identity">'+(p?publicAvatar(p,'avatar'):safeImage(r?.picture)?'<img class="avatar" src="'+esc(r.picture)+'" alt="">':'<span class="avatar">'+esc(accountName.slice(0,1).toUpperCase())+'</span>')+'<div><b>'+esc(accountName)+(p?profileBadges(p,false):'')+'</b><small>'+esc(r?.username?'@'+r.username:email)+'</small></div><button type="button" class="settings-edit icon-btn" data-action="editProfile" aria-label="'+esc(t('Edit profile'))+'">'+uiIcon('pencil')+'</button></div>'+
- group('Your account',status('shield','Google account',email,!!email)+((r?.id||p?.roblox_id)?status('roblox','Roblox','@'+(p?.roblox_username||r?.username||''),true,'rbLink'):line('roblox','Roblox','Connect Roblox','rbLink'))+(p?.discord_id?status('link','Discord','@'+p.discord_username,true,'cmDiscord'):line('link','Discord','Connect Discord','cmDiscord'))+line('profile','Public profile',profileState,'nav','data-page="profile"'))+
+ group('Your account',status('shield','Google account',email,!!email)+((r?.id||p?.roblox_id)?status('roblox','Roblox','@'+(p?.roblox_username||r?.username||''),true,'rbLink'):line('roblox','Roblox','Connect Roblox','rbLink'))+(p?.discord_id?status('discord','Discord','@'+p.discord_username,true,'cmDiscord'):line('discord','Discord','Connect Discord','cmDiscord'))+line('profile','Public profile',profileState,'nav','data-page="profile"'))+
  group('Preferences',control('moon','Theme','Choose the look of your app','<select id="theme" aria-label="'+esc(t('Theme'))+'">'+themeOptions()+'</select>')+control('translate','Language','App and post language','<select id="lang" aria-label="'+esc(t('Language'))+'">'+dhLanguages.map(([code,label])=>option(code,label,prefs.lang)).join('')+'</select>')+control('bell','System notifications','Get alerts about jobs, followed posts, reviews, stories and app updates','<input class="settings-switch" type="checkbox" id="alerts" '+(prefs.alerts?'checked':'')+' aria-label="'+esc(t('System notifications'))+'">'))+
  group('Backups','<div class="settings-intro">'+uiIcon('shield')+'<span><b>'+esc(t('Google Drive backup'))+'</b><small>'+esc(t('Private data only'))+'</small></span></div>'+line('refresh','Sync now','Save your private planner and commissions','cloudSync')+line('download','Restore from Google Drive','Recover your latest cloud backup','cloudRestore')+(cloudMessage?'<p class="settings-feedback" role="status">'+esc(t(cloudMessage))+'</p>':'')+advanced)+
  group('Tools and app',line('calc','DevEx calculator','Convert Robux and USD','nav','data-page="calc"')+line('refresh','Check for updates',updateLabel,'checkUpdate')+updateControls()+line('github','View source code','GitHub','external','data-url="https://github.com/'+esc(cfg.repo)+'"')+(cmStaff?line('hard-drive','Admin Logger','Usage and diagnostics','cmAdmin'):''))+
@@ -26,4 +26,26 @@ function modernSettings(){
 document.addEventListener('toggle',e=>{if(e.target.matches?.('.settings-advanced')&&e.target.isConnected)settingsAdvanced=e.target.open},true);
 function cleanDisplayText(value){let text=String(value??'').replace(/&(?:amp;)?hellip;/gi,'…').replace(/&(?:amp;)?nbsp;/gi,' ').replace(/&(?:amp;)?(?:quot|#34);/gi,'"').replace(/&(?:amp;)?(?:apos|#39);/gi,"'").replace(/&(?:amp;)?amp;/gi,'&').replace(/\uFFFC/g,'');return text.replace(/(?:^|\n)\s*(?:outside-caption|image|screenshot|screen shot|unknown|untitled|img[_-]?\d+|[^\n ]+\.(?:png|jpe?g|webp|gif))\s*(?:\d{2,5}\s*[×x]\s*\d{2,5}\s*(?:\d+(?:\.\d+)?\s*(?:KB|MB|GB))?)?\s*(?=\n|$)/gi,'').replace(/\boutside-caption\s*\d{2,5}\s*[×x]\s*\d{2,5}\s*\d+(?:\.\d+)?\s*(?:KB|MB|GB)\b/gi,'').trim()}
 function storyLabel(x,i){return String(x.title||'').replace(/^\s*\[(?:update|announcement|new)\]\s*/i,'').trim()||'Roblox '+(i+1)}
-function storySnippet(value){let text=cleanDisplayText(value);return text.length>440?text.slice(0,440).replace(/\s+\S*$/,'')+'…':text}
+// Extractive digest from the full article, not the truncated feed excerpt.
+function storySummary(value,title=''){
+ let clean=cleanDisplayText(value).replace(/\r\n?/g,'\n').replace(/(?:^|\n)\s*\d{2,5}\s*[×x]\s*\d{2,5}\s*(?:\d+(?:\.\d+)?\s*(?:KB|MB|GB))?\s*(?=\n|$)/gi,'\n').trim();
+ if(!clean)return [];
+ let paras=clean.split(/\n\s*\n|\n(?=\s*[-•*]\s)/).map(s=>s.trim()).filter(Boolean);
+ if(clean.length<=2600)return paras;
+ const words=s=>(s.toLowerCase().match(/[\p{L}\p{N}]{4,}/gu)||[]),keys=new Set(words(title));
+ let units=[];
+ for(let p of paras){
+  if(/^(?:key takeaways|overview|introduction|summary|what'?s new|details|feedback|thank you|hello everyone|hi everyone)[:!\s]*$/i.test(p))continue;
+  let pieces=p.length>650?(typeof Intl.Segmenter==='function'?Array.from(new Intl.Segmenter('en',{granularity:'sentence'}).segment(p),x=>x.segment.trim()):p.match(/[^.!?]+(?:[.!?]+(?=\s|$)|$)/g)||[p]):[p];
+  for(let part of pieces){let t=part.trim();if(t.length<22||/^(?:https?:\/\/\S+|\d+ likes?)$/i.test(t))continue;
+   let score=words(t).filter(w=>keys.has(w)).length*2+(/\b(?:new|now|support|available|enable|update|change|improve|release|beta|feature|fix|limit|require|how to|can|will|must|performance|studio)\b/i.test(t)?3:0);
+   if(/^(?:thanks|thank you|let us know|please share|we appreciate)/i.test(t))score-=5;
+   units.push({t,score,i:units.length});
+  }
+ }
+ if(!units.length)return paras;
+ let chosen=new Set([0]),size=units[0].t.length;
+ // Keep the introduction, then the most relevant information in source order.
+ for(let u of [...units].sort((a,b)=>b.score-a.score||a.i-b.i)){if(chosen.has(u.i))continue;if(chosen.size>=12)break;if(size+u.t.length>3200&&chosen.size>=3)continue;chosen.add(u.i);size+=u.t.length;}
+ return units.filter(u=>chosen.has(u.i)).map(u=>u.t);
+}

@@ -95,7 +95,7 @@ function dhFinish(j,value,ok){
  dhPump();
 }
 function dhTranslationEvent(e,s){if(e!=='translation')return false;try{let v=JSON.parse(s),j=dhActive;if(j&&v.id===j.id)dhFinish(j,v.ok?String(v.text):j.text,!!v.ok)}catch{}return true}
-const dhPostSelector='.social-post .post-body h3,.social-post .post-body p,.story-label,.story-main h1,#storyText,.reader-article h1,.reader-text,.cm-caption-text,.public-profile .cm-post p';
+const dhPostSelector='.social-post .post-body h3,.social-post .post-body p,.story-label,.story-main h1,#storyText .story-summary-paragraph,.reader-article h1,.reader-text,.cm-caption-text,.public-profile .cm-post p';
 const dhNodes=new WeakMap();let dhObserver=null;
 function dhPaint(el,state,value,animate){
  if(!el.isConnected||dhNodes.get(el)!==state||prefs.lang!==state.lang)return;
